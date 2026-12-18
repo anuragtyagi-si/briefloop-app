@@ -670,3 +670,13 @@ footer .foot-ghost{z-index:0;bottom:-.18em;color:rgba(230,213,179,.055);
 @media (prefers-reduced-motion:reduce){
   .loop-step::before{transition:none}
 }
+
+/* v5 defect fixes 18 Dec: header solid, footer clean, card ornament safe */
+.topbar{background:rgba(7,9,8,.96)}
+footer .foot-ghost{display:none}
+.foot-marquee{-webkit-mask-image:none;mask-image:none}
+.creator::after{display:none}
+.creator{transform:none!important}
+.avatar{width:58px;height:58px;max-width:58px;max-height:58px}
+.creator-id p,.creator .tags,.creator .style{color:#c9d2c2}
+@media (max-width:620px){.creator.featured{padding:34px 18px}.score-ring,.score-ring svg{width:62px;height:62px}}
