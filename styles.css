@@ -680,3 +680,6 @@ footer .foot-ghost{display:none}
 .avatar{width:58px;height:58px;max-width:58px;max-height:58px}
 .creator-id p,.creator .tags,.creator .style{color:#c9d2c2}
 @media (max-width:620px){.creator.featured{padding:34px 18px}.score-ring,.score-ring svg{width:62px;height:62px}}
+
+.topbar{background:#070908!important;backdrop-filter:none}
+.decision-panel li,.decision-panel p{color:#e8e2d2}
