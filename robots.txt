@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://anuragtyagi-si.github.io/briefloop-v5/sitemap.xml
