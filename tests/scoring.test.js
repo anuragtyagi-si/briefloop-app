@@ -1,6 +1,6 @@
 "use strict";
 const assert = require("assert");
-const { CREATORS, DEFAULT_BRIEF, scoreCreator, rankCreators, allocateBudget, buildOutreach, toCSV } = require("../app.js");
+const { CREATORS, DEFAULT_BRIEF, SAMPLE_PRESETS, scoreCreator, rankCreators, allocateBudget, buildShortlistPlan, buildExportPayload, buildOutreach, toCSV } = require("../app.js");
 
 let passed = 0;
 function check(name, fn){ fn(); passed++; console.log("PASS", name); }
@@ -59,10 +59,57 @@ check("outreach draft is personalised and honest", () => {
 });
 
 check("CSV export escapes and labels demo data", () => {
-  const ranked = rankCreators(DEFAULT_BRIEF).slice(0,3);
-  const csv = toCSV(ranked);
+  const { shortlist } = buildShortlistPlan(DEFAULT_BRIEF);
+  const csv = toCSV(shortlist.slice(0,3));
   assert.ok(csv.startsWith('"rank","creator_demo"'));
   assert.strictEqual(csv.split("\n").length, 4);
+});
+
+check("single source of truth: plan total <= budget and totals match badges/exports for every sample brief", () => {
+  for (const [presetName, brief] of Object.entries(SAMPLE_PRESETS)) {
+    const state = buildShortlistPlan(brief);
+    const { shortlist, plan, decision } = state;
+    const badged = shortlist.filter(r => r.selected);
+
+    assert.ok(plan.spent <= brief.budgetINR, `${presetName}: spent ${plan.spent} exceeds budget ${brief.budgetINR}`);
+    assert.strictEqual(badged.length, plan.selected.length, `${presetName}: badge count mismatch`);
+    assert.deepStrictEqual(
+      badged.map(r => r.creator.id),
+      plan.selected.map(r => r.creator.id),
+      `${presetName}: badged creator IDs do not match plan.selected`
+    );
+
+    const feeSum = badged.reduce((a, r) => a + r.creator.rateINR, 0);
+    assert.strictEqual(feeSum, plan.spent, `${presetName}: sum of badged fees !== plan.spent`);
+    assert.strictEqual(plan.remaining, brief.budgetINR - plan.spent, `${presetName}: remaining mismatch`);
+
+    const viewsSum = badged.reduce((a, r) => a + r.creator.avgViews, 0);
+    assert.strictEqual(plan.reachLow, Math.round(viewsSum * 0.7), `${presetName}: reachLow mismatch`);
+    assert.strictEqual(plan.reachHigh, Math.round(viewsSum * 1.3), `${presetName}: reachHigh mismatch`);
+
+    const expectedAvg = badged.length ? Math.round((badged.reduce((a, r) => a + r.total, 0) / badged.length) * 10) / 10 : 0;
+    assert.strictEqual(plan.avgScore, expectedAvg, `${presetName}: avgScore mismatch`);
+
+    // Decision summary reconciles with plan
+    const decText = decision.decisions.join(" ");
+    assert.ok(decText.includes(`₹${plan.spent.toLocaleString("en-IN")}`), `${presetName}: decision summary missing spent`);
+    assert.ok(decText.includes(`${plan.reachLow.toLocaleString("en-IN")}–${plan.reachHigh.toLocaleString("en-IN")}`), `${presetName}: decision summary missing reach`);
+    assert.ok(decText.includes(`${plan.avgScore}/100`), `${presetName}: decision summary missing avgScore`);
+
+    // CSV export reconciles with plan
+    const csvLines = toCSV(shortlist).split("\n").slice(1);
+    const csvYes = csvLines.filter(line => line.includes(',"yes",'));
+    assert.strictEqual(csvYes.length, plan.selected.length, `${presetName}: CSV selected_in_plan count mismatch`);
+
+    // JSON export reconciles with plan
+    const payload = buildExportPayload({ ...state, brief, ms: 0.42 });
+    const jsonSelected = payload.shortlist.filter(r => r.selectedInPlan);
+    assert.strictEqual(jsonSelected.length, plan.selected.length, `${presetName}: JSON selectedInPlan count mismatch`);
+    assert.strictEqual(jsonSelected.reduce((a, r) => a + r.creator.rateINR, 0), payload.plan.spentINR, `${presetName}: JSON fee sum mismatch`);
+    assert.strictEqual(payload.plan.creatorCount, plan.selected.length, `${presetName}: JSON creatorCount mismatch`);
+    assert.deepStrictEqual(payload.plan.reachEstimateViews, [plan.reachLow, plan.reachHigh], `${presetName}: JSON reach mismatch`);
+    assert.strictEqual(payload.plan.avgMatchScore, plan.avgScore, `${presetName}: JSON avgMatchScore mismatch`);
+  }
 });
 
 console.log(`\nAll ${passed} BriefLoop scoring tests passed.`);

@@ -197,8 +197,50 @@ function buildDecisionSummary(brief, ranked, plan){
   return {decisions, actions, risks};
 }
 
+const SHORTLIST_LIMIT = 8;
+const PLAN_MAX_CREATORS = 6;
+
+function buildShortlistPlan(brief, creators, shortlistLimit, maxCreators){
+  const ranked = rankCreators(brief, creators);
+  const shortlist = ranked.slice(0, shortlistLimit || SHORTLIST_LIMIT);
+  const plan = allocateBudget(shortlist, brief.budgetINR, maxCreators || PLAN_MAX_CREATORS);
+  const selectedIds = new Set(plan.selected.map(i=>i.creator.id));
+  const shortlistWithSelection = shortlist.map(r=>({...r, selected: selectedIds.has(r.creator.id)}));
+  const rankedWithSelection = ranked.map(r=>({...r, selected: selectedIds.has(r.creator.id)}));
+  const decision = buildDecisionSummary(brief, rankedWithSelection, plan);
+  return {ranked: rankedWithSelection, shortlist: shortlistWithSelection, plan, decision};
+}
+
+function buildExportPayload(state){
+  const {brief, shortlist, plan, decision, ms} = state;
+  return {
+    generatedAt: new Date().toISOString(),
+    demoData: true,
+    note: "All creators and metrics are fictional demo data.",
+    brief,
+    matchMs: Math.round((ms||0)*100)/100,
+    plan: {
+      creatorCount: plan.selected.length,
+      spentINR: plan.spent,
+      remainingINR: plan.remaining,
+      reachEstimateViews: [plan.reachLow, plan.reachHigh],
+      avgMatchScore: plan.avgScore
+    },
+    decisionSummary: decision || buildDecisionSummary(brief, state.ranked || shortlist, plan),
+    shortlist: shortlist.map((r,i)=>({
+      rank: i+1,
+      creator: r.creator,
+      matchScore: r.total,
+      breakdown: r.breakdown,
+      why: r.why,
+      selectedInPlan: !!r.selected,
+      outreachDraft: buildOutreach(brief, r)
+    }))
+  };
+}
+
 if(typeof module!=="undefined" && module.exports){
-  module.exports = {CREATORS, DEFAULT_BRIEF, SAMPLE_PRESETS, scoreCreator, rankCreators, allocateBudget, buildOutreach, buildDecisionSummary, toCSV};
+  module.exports = {CREATORS, DEFAULT_BRIEF, SAMPLE_PRESETS, SHORTLIST_LIMIT, PLAN_MAX_CREATORS, scoreCreator, rankCreators, allocateBudget, buildShortlistPlan, buildOutreach, buildDecisionSummary, buildExportPayload, toCSV};
 }
 
 /* ---------------- Browser UI ---------------- */
@@ -216,14 +258,23 @@ if(typeof document!=="undefined"){
     check:'<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     spark:'<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" fill="currentColor"/><path d="M19 15.5l.9 2.6 2.6.9-2.6.9L19 22.5l-.9-2.6-2.6-.9 2.6-.9L19 15.5Z" fill="currentColor"/></svg>'
   };
+  let activeRunId = 0;
   function countUp(el, target, format, dur){
-    if(reducedMotion() || !(target>0)){ el.textContent=format(target); return; }
-    const t0=performance.now(), D=dur||850;
-    (function frame(now){
+    if(!el) return;
+    if(el._countRaf){ cancelAnimationFrame(el._countRaf); el._countRaf=0; }
+    const token=(el._countToken||0)+1;
+    el._countToken=token;
+    const endVal=Number(target)||0;
+    if(reducedMotion() || !(endVal>0)){ el.textContent=format(endVal); return; }
+    const t0=performance.now(), D=dur||600;
+    function frame(now){
+      if(el._countToken!==token) return;
       const k=Math.max(0,Math.min(1,(now-t0)/D)), e=1-Math.pow(1-k,3);
-      el.textContent=format(target*e);
-      if(k<1) requestAnimationFrame(frame);
-    })(t0);
+      el.textContent=format(k>=1 ? endVal : endVal*e);
+      if(k<1) el._countRaf=requestAnimationFrame(frame);
+      else el._countRaf=0;
+    }
+    el._countRaf=requestAnimationFrame(frame);
   }
 
   function readBrief(){
@@ -244,22 +295,32 @@ if(typeof document!=="undefined"){
     document.querySelectorAll('input[name="platform"]').forEach(i=>{ i.checked=(b.platforms||[]).includes(i.value); });
   }
   function toast(msg){
-    const t=$("toast"); t.textContent=msg; t.classList.add("show");
+    const t=$("toast");
+    t.textContent=msg;
+    t.classList.remove("show");
+    void t.offsetWidth;
+    t.classList.add("show");
     clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),3200);
   }
   const sleep = ms => new Promise(r=>setTimeout(r,ms));
 
-  async function runPipeline(brief){
+  async function runPipeline(brief, runId){
     const steps=[...document.querySelectorAll(".step")];
     steps.forEach(s=>s.classList.remove("active","done"));
     const pipe=$("pipeline"); if(pipe) pipe.style.setProperty("--progress","0");
     const t0=performance.now();
-    const ranked=rankCreators(brief);
-    const plan=allocateBudget(ranked, brief.budgetINR, 6);
+    const {ranked, shortlist, plan, decision}=buildShortlistPlan(brief);
     const ms=performance.now()-t0;
     let doneCount=0;
-    for(const s of steps){ s.classList.add("active"); await sleep(reducedMotion()?30:260); s.classList.remove("active"); s.classList.add("done"); doneCount++; if(pipe) pipe.style.setProperty("--progress",String(doneCount/steps.length)); }
-    return {ranked, plan, ms};
+    for(const s of steps){
+      if(runId!==activeRunId) return null;
+      s.classList.add("active");
+      await sleep(reducedMotion()?30:260);
+      if(runId!==activeRunId) return null;
+      s.classList.remove("active"); s.classList.add("done");
+      doneCount++; if(pipe) pipe.style.setProperty("--progress",String(doneCount/steps.length));
+    }
+    return {ranked, shortlist, plan, decision, ms};
   }
 
   function bar(label, value, max){
@@ -269,27 +330,23 @@ if(typeof document!=="undefined"){
 
   function render(){
     if(!current) return;
-    const {brief, ranked, plan, ms} = current;
-    const selectedIds=new Set(plan.selected.map(i=>i.creator.id));
-    ranked.forEach(r=>{ r.selected=selectedIds.has(r.creator.id); });
+    const {brief, ranked, shortlist, plan, decision, ms} = current;
     const msText = ms<1 ? ms.toFixed(2)+" ms" : ms.toFixed(1)+" ms";
     countUp($("matchMs"), ms, v=> (ms<1 ? v.toFixed(2) : v.toFixed(1))+" ms", 700);
-    countUp($("statCreators"), plan.selected.length, v=>Math.round(v)+" creators");
+    countUp($("statCreators"), plan.selected.length, v=>{ const n=Math.round(v); return n+(n===1?" creator":" creators"); });
     countUp($("statSpend"), plan.spent, v=>fmtINR(v)+" of "+fmtINR(brief.budgetINR));
     countUp($("statReach"), plan.reachHigh, v=>fmtNum(Math.round(plan.reachLow*(plan.reachHigh?v/plan.reachHigh:1)))+"–"+fmtNum(Math.round(v))+" views (est.)");
-    countUp($("statScore"), plan.avgScore, v=>Math.round(v)+" / 100 avg match");
+    countUp($("statScore"), plan.avgScore, v=>round1(v)+" / 100 avg match");
     $("resultsTitle").textContent = `Shortlist for ${brief.brand||"your brief"}`;
-    $("resultsSub").textContent = `${ranked.length} demo creators scored locally in ${msText}. Top ${Math.min(8,ranked.length)} shown; plan picks the best fit within budget. All creator data is fictional demo data.`;
+    $("resultsSub").textContent = `${ranked.length} demo creators scored locally in ${msText}. Top ${shortlist.length} shown; plan picks the best fit within budget. All creator data is fictional demo data.`;
     $("exportCsv").disabled=false; $("exportJson").disabled=false;
     $("speedLocal").textContent = msText;
     $("speedCount").textContent = ranked.length + " creators";
-    const decision = buildDecisionSummary(brief, ranked, plan);
-    current.decision = decision;
     const fillList = (id, items) => { $(id).innerHTML = items.map(x=>`<li><span>${esc(x)}</span></li>`).join(""); };
     fillList("decisionList", decision.decisions);
     fillList("actionList", decision.actions);
     fillList("riskList", decision.risks);
-    const top=ranked.slice(0,8);
+    const top=shortlist;
     const emptyNote = plan.selected.length ? "" : '<div class="empty-plan"><em>No creator fits this budget yet.</em><p>Raise the total budget or widen the niche — the ranked list below still shows the closest fits.</p></div>';
     $("cards").innerHTML = emptyNote + top.map((r,i)=>{
       const c=r.creator; const initials=c.name.replace(" (Demo)","").split(" ").map(w=>w[0]).slice(0,2).join("");
@@ -357,23 +414,36 @@ if(typeof document!=="undefined"){
     if(!brief.briefText && !brief.product){ toast("Add a brief or product first"); $("briefText").focus(); return; }
     if(!brief.platforms.length){ toast("Pick at least one platform"); return; }
     if(!(brief.budgetINR>0)){ toast("Add a total creator budget in ₹"); $("budget").focus(); return; }
+    const runId=++activeRunId;
     const btn=$("generate"); btn.disabled=true; btn.classList.add("loading");
     btn.innerHTML='<svg class="loop-spin" viewBox="0 0 48 28" fill="none" aria-hidden="true"><path d="M24 14c-4-7-15-7-15 0s11 7 15 0c4-7 15-7 15 0s-11 7-15 0" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><span>Matching…</span>';
     try{
-      const {ranked,plan,ms}=await runPipeline(brief);
-      current={brief,ranked,plan,ms,aiNote:""};
+      const result=await runPipeline(brief, runId);
+      if(!result || runId!==activeRunId) return;
+      const {ranked,shortlist,plan,decision,ms}=result;
+      current={brief,ranked,shortlist,plan,decision,ms,aiNote:""};
       render();
       $("aiNote").hidden=true;
       $("speedNexus").textContent="not run";
       $("speedNexusNote").textContent="demo / local mode — no AI latency claimed";
       if(useAI) await enhanceWithFireworks(brief, ranked);
-      toast("Shortlist ready — scored in "+(current.ms<1?current.ms.toFixed(2):current.ms.toFixed(1))+" ms");
+      if(runId!==activeRunId) return;
+      if(!(opts && opts.silentToast)){
+        toast("Shortlist ready — scored in "+(current.ms<1?current.ms.toFixed(2):current.ms.toFixed(1))+" ms");
+      }
       const mm=$("matchMs"); mm.classList.remove("pulse"); void mm.offsetWidth; mm.classList.add("pulse");
       if(opts && opts.burst) goldBurst($("results"));
       btn.classList.remove("loading"); btn.classList.add("success"); btn.innerHTML=ICON.check+"<span>Shortlist ready</span>";
-      await sleep(reducedMotion()?0:850); btn.classList.remove("success");
-      $("results").scrollIntoView({behavior:"smooth",block:"start"});
-    } finally { btn.disabled=false; btn.classList.remove("loading","success"); btn.innerHTML=ICON.bolt+"<span>Generate shortlist</span>"; rollify(btn); }
+      await sleep(reducedMotion()?0:850);
+      if(runId!==activeRunId) return;
+      btn.classList.remove("success");
+      if(!(opts && opts.noScroll)) $("results").scrollIntoView({behavior:reducedMotion()?"auto":"smooth",block:"start"});
+    } finally {
+      if(runId===activeRunId){
+        btn.disabled=false; btn.classList.remove("loading","success");
+        btn.innerHTML=ICON.bolt+"<span>Generate shortlist</span>"; rollify(btn);
+      }
+    }
   }
 
   async function enhanceWithFireworks(brief, ranked){
@@ -478,14 +548,26 @@ if(typeof document!=="undefined"){
 
   
   /* ---------------- V4 polish ---------------- */
+  function getBtnLabel(btn){
+    if(!btn) return "";
+    if(btn.dataset.label) return btn.dataset.label;
+    const first=btn.querySelector(".roll span, .btn-label");
+    return (first ? first.textContent : btn.textContent || "").trim();
+  }
   function rollify(scope){
     const root = scope || document;
     const btns = root.classList && root.classList.contains("btn") ? [root] : [...root.querySelectorAll(".btn")];
     btns.forEach(btn=>{
+      if(btn.classList.contains("preset-btn")){
+        const s=[...btn.children].find(el=>el.tagName==="SPAN");
+        if(s && !btn.dataset.label) btn.dataset.label=s.textContent.trim();
+        return;
+      }
       if(btn.querySelector(".btn-label")) return;
       const span=[...btn.children].find(el=>el.tagName==="SPAN");
       if(!span) return;
-      const text=span.textContent;
+      const text=span.textContent.trim();
+      btn.dataset.label=text;
       span.className="btn-label";
       span.innerHTML="";
       const roll=document.createElement("span"); roll.className="roll";
@@ -641,7 +723,7 @@ document.addEventListener("DOMContentLoaded",()=>{
         if(saved){ writeBrief(saved); toast("Saved brief loaded"); } else toast("No saved brief yet"); }
       catch(e){ toast("Saved brief could not be read"); }
     });
-    $("demoBrief").addEventListener("click",()=>{ writeBrief(DEFAULT_BRIEF); setActivePreset("skincare"); toast("Demo brief restored"); generate(false); });
+    $("demoBrief").addEventListener("click",()=>{ writeBrief(DEFAULT_BRIEF); setActivePreset("skincare"); toast("Demo brief restored"); generate(false,{silentToast:true}); });
     function setActivePreset(name){
       document.querySelectorAll("[data-preset]").forEach(b=>b.classList.toggle("is-active", b.dataset.preset===name));
     }
@@ -649,8 +731,8 @@ document.addEventListener("DOMContentLoaded",()=>{
       const preset=SAMPLE_PRESETS[btn.dataset.preset];
       if(!preset) return;
       writeBrief(preset); setActivePreset(btn.dataset.preset);
-      toast("Sample brief loaded: "+btn.textContent.trim());
-      generate(false);
+      toast("Sample brief loaded — "+getBtnLabel(btn));
+      generate(false,{silentToast:true});
     }));
     $("saveSettings").addEventListener("click",()=>{
       const key=$("fwKey").value.trim(), model=$("fwModel").value.trim();
@@ -660,19 +742,15 @@ document.addEventListener("DOMContentLoaded",()=>{
     });
     $("exportCsv").addEventListener("click",()=>{
       if(!current) return;
-      download("briefloop-shortlist.csv", toCSV(current.ranked.slice(0,8)), "text/csv");
+      download("briefloop-shortlist.csv", toCSV(current.shortlist), "text/csv");
       toast("CSV exported (demo data labelled in file)");
     });
     $("exportJson").addEventListener("click",()=>{
       if(!current) return;
-      const payload={generatedAt:new Date().toISOString(),demoData:true,note:"All creators and metrics are fictional demo data.",
-        brief:current.brief, matchMs:Math.round(current.ms*100)/100,
-        plan:{spentINR:current.plan.spent,remainingINR:current.plan.remaining,reachEstimateViews:[current.plan.reachLow,current.plan.reachHigh]},
-        decisionSummary:current.decision||buildDecisionSummary(current.brief,current.ranked,current.plan),
-        shortlist:current.ranked.slice(0,8).map((r,i)=>({rank:i+1,creator:r.creator,matchScore:r.total,breakdown:r.breakdown,why:r.why,selectedInPlan:!!r.selected,outreachDraft:buildOutreach(current.brief,r)}))};
+      const payload=buildExportPayload(current);
       download("briefloop-shortlist.json", JSON.stringify(payload,null,2), "application/json");
       toast("JSON exported (demo data labelled in file)");
     });
-    generate(false); // instant demo on load
+    generate(false,{noScroll:true}); // instant demo on load
   });
 }
