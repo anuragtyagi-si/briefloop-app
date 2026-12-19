@@ -1,756 +1,893 @@
 "use strict";
-/* BriefLoop — deterministic local matching engine + optional Fireworks enhancement.
-   All creators below are fictional DEMO data for illustration only. */
+/* BriefLoop scratch build — written from scratch 19 Dec 2026.
+   Demo dataset: 18 fictional creators invented for this preview. Not real people. */
+
+const WEIGHTS = { niche: 30, audience: 20, engagement: 20, budget: 15, platform: 15 };
+const PLAN_CAP = 6, SCORE_FLOOR = 35;
+const STORAGE_KEY = "briefloop_sorting_state";
 
 const CREATORS = [
-  {id:"c01",name:"Aarohi Mehta (Demo)",handle:"@aarohi.skincare.demo",platforms:["Instagram","YouTube"],niches:["skincare","beauty","wellness"],audience:["women 18-34","urban","skincare beginners","hindi","english","india","mumbai","delhi"],languages:["Hindi","English"],locations:["Mumbai","Delhi","India"],followers:482000,avgViews:186000,engagementRate:6.8,rateINR:45000,style:"Routine-first reels, ingredient explainers"},
-  {id:"c02",name:"Kabir Shah (Demo)",handle:"@kabir.fits.demo",platforms:["Instagram","YouTube"],niches:["fitness","nutrition","wellness"],audience:["men 18-34","gym","protein","hindi","english","india","delhi"],languages:["Hindi","English"],locations:["Delhi","India"],followers:910000,avgViews:320000,engagementRate:5.4,rateINR:75000,style:"Transformation challenges, honest reviews"},
-  {id:"c03",name:"Priya Nair (Demo)",handle:"@priya.plates.demo",platforms:["Instagram"],niches:["food","cooking","lifestyle"],audience:["women 25-44","home cooks","english","malayalam","india","bengaluru","kochi"],languages:["English","Malayalam"],locations:["Bengaluru","Kochi","India"],followers:265000,avgViews:98000,engagementRate:7.9,rateINR:28000,style:"15-minute recipes, regional twists"},
-  {id:"c04",name:"Rohan Verma (Demo)",handle:"@rohan.builds.demo",platforms:["YouTube","LinkedIn","X"],niches:["tech","saas","startups","ai"],audience:["founders","developers","english","india","bengaluru","remote"],languages:["English"],locations:["Bengaluru","India"],followers:158000,avgViews:64000,engagementRate:4.9,rateINR:35000,style:"Product teardowns, build-in-public"},
-  {id:"c05",name:"Sana Khan (Demo)",handle:"@sana.styles.demo",platforms:["Instagram","YouTube"],niches:["fashion","beauty","skincare"],audience:["women 18-34","college","budget fashion","hindi","urdu","english","india","lucknow","delhi"],languages:["Hindi","Urdu","English"],locations:["Lucknow","Delhi","India"],followers:1240000,avgViews:410000,engagementRate:4.6,rateINR:95000,style:"GRWM, haul + honest wear-tests"},
-  {id:"c06",name:"Vikram Rao (Demo)",handle:"@vikram.drives.demo",platforms:["YouTube","Instagram"],niches:["auto","ev","tech"],audience:["men 25-44","car buyers","english","telugu","india","hyderabad"],languages:["English","Telugu"],locations:["Hyderabad","India"],followers:720000,avgViews:265000,engagementRate:5.1,rateINR:80000,style:"Range tests, cost-per-km breakdowns"},
-  {id:"c07",name:"Isha Patel (Demo)",handle:"@isha.learns.demo",platforms:["YouTube","Instagram"],niches:["education","careers","tech"],audience:["students","job seekers","english","gujarati","hindi","india","ahmedabad","pune"],languages:["English","Gujarati","Hindi"],locations:["Ahmedabad","Pune","India"],followers:340000,avgViews:121000,engagementRate:6.2,rateINR:32000,style:"Study systems, interview prep"},
-  {id:"c08",name:"Arjun Malhotra (Demo)",handle:"@arjun.eats.demo",platforms:["Instagram","YouTube"],niches:["food","travel","lifestyle"],audience:["foodies","men 18-34","women 18-34","hindi","english","india","delhi","mumbai"],languages:["Hindi","English"],locations:["Delhi","Mumbai","India"],followers:680000,avgViews:290000,engagementRate:5.8,rateINR:60000,style:"Street-food trails, city guides"},
-  {id:"c09",name:"Meera Joshi (Demo)",handle:"@meera.money.demo",platforms:["Instagram","LinkedIn","YouTube"],niches:["finance","investing","careers"],audience:["salaried","women 25-44","first-time investors","english","marathi","hindi","india","pune","mumbai"],languages:["English","Marathi","Hindi"],locations:["Pune","Mumbai","India"],followers:205000,avgViews:73000,engagementRate:6.5,rateINR:30000,style:"Plain-language money explainers"},
-  {id:"c10",name:"Dev Singh (Demo)",handle:"@dev.plays.demo",platforms:["YouTube","Instagram"],niches:["gaming","tech","entertainment"],audience:["gamers","men 16-28","hindi","english","india","jaipur","delhi"],languages:["Hindi","English"],locations:["Jaipur","Delhi","India"],followers:2100000,avgViews:640000,engagementRate:7.4,rateINR:120000,style:"Live streams, gaming gear tests"},
-  {id:"c11",name:"Ananya Iyer (Demo)",handle:"@ananya.glow.demo",platforms:["Instagram"],niches:["skincare","beauty","ayurveda","wellness"],audience:["women 25-44","sensitive skin","english","tamil","india","chennai","bengaluru"],languages:["English","Tamil"],locations:["Chennai","Bengaluru","India"],followers:176000,avgViews:71000,engagementRate:8.6,rateINR:22000,style:"Dermatology-aware routines, myth-busting"},
-  {id:"c12",name:"Nikhil Bose (Demo)",handle:"@nikhil.codes.demo",platforms:["YouTube","X","LinkedIn"],niches:["tech","ai","saas","education"],audience:["developers","students","english","bengali","india","kolkata","remote"],languages:["English","Bengali"],locations:["Kolkata","India"],followers:98000,avgViews:39000,engagementRate:5.9,rateINR:20000,style:"Coding tutorials, AI tool reviews"},
-  {id:"c13",name:"Tara Kapoor (Demo)",handle:"@tara.trails.demo",platforms:["Instagram","YouTube"],niches:["travel","lifestyle","photography"],audience:["women 18-34","solo travellers","english","hindi","india","goa","mumbai"],languages:["English","Hindi"],locations:["Goa","Mumbai","India"],followers:540000,avgViews:198000,engagementRate:5.2,rateINR:52000,style:"Slow travel, itinerary breakdowns"},
-  {id:"c14",name:"Imran Sheikh (Demo)",handle:"@imran.kitchen.demo",platforms:["YouTube","Instagram"],niches:["food","cooking"],audience:["home cooks","men 25-44","hindi","urdu","india","hyderabad","lucknow"],languages:["Hindi","Urdu"],locations:["Hyderabad","Lucknow","India"],followers:890000,avgViews:355000,engagementRate:6.1,rateINR:65000,style:"Restaurant-style recipes at home"},
-  {id:"c15",name:"Kavya Reddy (Demo)",handle:"@kavya.moves.demo",platforms:["Instagram","YouTube"],niches:["fitness","yoga","wellness"],audience:["women 18-44","yoga","pcos-aware fitness","english","telugu","india","hyderabad","bengaluru"],languages:["English","Telugu"],locations:["Hyderabad","Bengaluru","India"],followers:310000,avgViews:118000,engagementRate:7.1,rateINR:34000,style:"Gentle strength, habit coaching"},
-  {id:"c16",name:"Aditya Kulkarni (Demo)",handle:"@aditya.ships.demo",platforms:["LinkedIn","X","YouTube"],niches:["startups","saas","ai","finance"],audience:["founders","operators","english","marathi","india","pune","mumbai"],languages:["English","Marathi"],locations:["Pune","Mumbai","India"],followers:86000,avgViews:28000,engagementRate:4.4,rateINR:26000,style:"Founder lessons, metrics teardowns"},
-  {id:"c17",name:"Riya Das (Demo)",handle:"@riya.home.demo",platforms:["Instagram"],niches:["home","lifestyle","diy"],audience:["women 25-44","new homeowners","english","bengali","hindi","india","kolkata","delhi"],languages:["English","Bengali","Hindi"],locations:["Kolkata","Delhi","India"],followers:228000,avgViews:84000,engagementRate:6.9,rateINR:24000,style:"Small-space makeovers, budget finds"},
-  {id:"c18",name:"Farhan Ali (Demo)",handle:"@farhan.frames.demo",platforms:["Instagram","YouTube"],niches:["photography","tech","travel"],audience:["creators","photographers","english","hindi","india","mumbai","delhi"],languages:["English","Hindi"],locations:["Mumbai","Delhi","India"],followers:415000,avgViews:142000,engagementRate:5.6,rateINR:42000,style:"Camera tests, colour-grading tutorials"}
+  { id:"c01", name:"Meera Kapoor", handle:"@meera.glows", niches:["skincare","fashion"], platforms:["Instagram","YouTube"], city:"Mumbai", lang:"Hindi + English", followers:842000, eng:6.8, fee:65000, audience:92, reach:510000 },
+  { id:"c02", name:"Arjun Malhotra", handle:"@arjunlifts", niches:["fitness"], platforms:["Instagram","YouTube"], city:"Delhi", lang:"Hindi + English", followers:1200000, eng:5.9, fee:80000, audience:78, reach:720000 },
+  { id:"c03", name:"Sana Sheikh", handle:"@sanaeats", niches:["food"], platforms:["Instagram"], city:"Hyderabad", lang:"Urdu + English", followers:456000, eng:8.4, fee:38000, audience:85, reach:310000 },
+  { id:"c04", name:"Rohan Verma", handle:"@rohanreviews", niches:["tech"], platforms:["YouTube","X"], city:"Bengaluru", lang:"English", followers:980000, eng:4.7, fee:72000, audience:81, reach:640000 },
+  { id:"c05", name:"Priya Nair", handle:"@priyaskinlab", niches:["skincare"], platforms:["Instagram","YouTube"], city:"Kochi", lang:"Malayalam + English", followers:623000, eng:7.6, fee:54000, audience:95, reach:420000 },
+  { id:"c06", name:"Kabir Singh", handle:"@kabircooks", niches:["food","travel"], platforms:["YouTube","Instagram"], city:"Jaipur", lang:"Hindi", followers:1500000, eng:5.2, fee:95000, audience:74, reach:910000 },
+  { id:"c07", name:"Ananya Iyer", handle:"@ananya.styles", niches:["fashion","skincare"], platforms:["Instagram"], city:"Chennai", lang:"Tamil + English", followers:388000, eng:9.1, fee:42000, audience:89, reach:265000 },
+  { id:"c08", name:"Vikram Rao", handle:"@vikramfitlife", niches:["fitness","food"], platforms:["Instagram","YouTube"], city:"Pune", lang:"Marathi + English", followers:540000, eng:6.4, fee:46000, audience:83, reach:350000 },
+  { id:"c09", name:"Ishita Bose", handle:"@ishita.wanders", niches:["travel"], platforms:["Instagram","YouTube"], city:"Kolkata", lang:"Bengali + English", followers:712000, eng:5.6, fee:58000, audience:76, reach:455000 },
+  { id:"c10", name:"Dev Patel", handle:"@devbuilds", niches:["tech"], platforms:["LinkedIn","X","YouTube"], city:"Ahmedabad", lang:"English + Gujarati", followers:264000, eng:4.9, fee:35000, audience:88, reach:150000 },
+  { id:"c11", name:"Kavya Reddy", handle:"@kavya.glowup", niches:["skincare","fashion"], platforms:["Instagram"], city:"Hyderabad", lang:"Telugu + English", followers:905000, eng:6.1, fee:68000, audience:90, reach:560000 },
+  { id:"c12", name:"Nikhil Joshi", handle:"@nikhilruns", niches:["fitness","travel"], platforms:["Instagram","X"], city:"Indore", lang:"Hindi + English", followers:198000, eng:8.9, fee:22000, audience:80, reach:132000 },
+  { id:"c13", name:"Farah Khan", handle:"@farahskitchen", niches:["food"], platforms:["YouTube","Instagram"], city:"Lucknow", lang:"Hindi + Urdu", followers:1100000, eng:6.9, fee:76000, audience:87, reach:690000 },
+  { id:"c14", name:"Aditya Menon", handle:"@adityagadgetz", niches:["tech","fashion"], platforms:["Instagram","YouTube"], city:"Bengaluru", lang:"English", followers:467000, eng:5.4, fee:44000, audience:79, reach:298000 },
+  { id:"c15", name:"Ritu Sharma", handle:"@ritu.yogalife", niches:["fitness","skincare"], platforms:["Instagram","YouTube"], city:"Chandigarh", lang:"Hindi + English", followers:356000, eng:8.2, fee:33000, audience:91, reach:228000 },
+  { id:"c16", name:"Sameer Ali", handle:"@sameer.stylefile", niches:["fashion"], platforms:["Instagram","LinkedIn"], city:"Mumbai", lang:"English + Hindi", followers:529000, eng:5.8, fee:49000, audience:77, reach:330000 },
+  { id:"c17", name:"Divya Pillai", handle:"@divya.diaries", niches:["travel","food"], platforms:["Instagram"], city:"Thiruvananthapuram", lang:"Malayalam + English", followers:287000, eng:7.9, fee:30000, audience:84, reach:186000 },
+  { id:"c18", name:"Harsh Vardhan", handle:"@harshfinance", niches:["tech"], platforms:["LinkedIn","YouTube","X"], city:"Gurugram", lang:"English + Hindi", followers:634000, eng:4.4, fee:61000, audience:82, reach:380000 }
 ];
 
-const RELATED_NICHES = {
-  skincare:["beauty","wellness","ayurveda"], beauty:["skincare","fashion","wellness"],
-  fitness:["wellness","nutrition","yoga"], food:["cooking","lifestyle"],
-  tech:["ai","saas","gaming","education"], ai:["tech","saas","startups"],
-  saas:["tech","startups","ai"], finance:["investing","careers","startups"],
-  travel:["lifestyle","photography","food"], fashion:["beauty","lifestyle"],
-  education:["careers","tech"], wellness:["fitness","skincare","yoga","nutrition"]
+const ADJACENT = { skincare:["fashion","fitness"], fitness:["food","skincare"], food:["travel","fitness"],
+  tech:["fashion"], fashion:["skincare","travel"], travel:["food","fashion"] };
+const NICHE_LABEL = { skincare:"Skincare & beauty", fitness:"Fitness & wellness", food:"Food & recipes",
+  tech:"Tech & gadgets", fashion:"Fashion", travel:"Travel" };
+const PRESETS = {
+  skincare:{ brand:"GlowKart Vitamin C Serum", niche:"skincare", audience:"Women 25–34, metro India", budget:300000, platforms:["Instagram","YouTube"] },
+  fitness:{ brand:"PulseFit Protein", niche:"fitness", audience:"Men and women 22–35, gym-goers", budget:250000, platforms:["Instagram","YouTube"] },
+  food:{ brand:"SpiceRoute Meal Kits", niche:"food", audience:"Home cooks 28–45, families", budget:180000, platforms:["Instagram","YouTube"] }
 };
+const SEG_COLORS = ["#2227D6","#FFB020","#14B8A6","#FF5A3C","#7C3AED","#0EA5E9"];
+const NICHE_CLASS = { skincare:"n-skincare", fitness:"n-fitness", food:"n-food", tech:"n-tech", fashion:"n-fashion", travel:"n-travel" };
 
-const DEFAULT_BRIEF = {
-  brand:"GlowKart (Demo Brand)", product:"Vitamin C serum for beginners",
-  goal:"Drive first purchases and collect honest routine reviews",
-  budgetINR:250000, platforms:["Instagram","YouTube"], niche:"skincare",
-  audience:"Women 18-34, urban, skincare beginners, sensitive skin",
-  locationLanguage:"India — Hindi and English", timeline:"Launch in 3 weeks, content live over 10 days",
-  briefText:"We are launching a beginner-friendly Vitamin C serum in India. We want trusted skincare and beauty creators who can show a simple morning routine, explain how to layer the serum without irritation, and give an honest 14-day first-impression review. Hindi and English content both work. Avoid exaggerated before/after claims. Budget is ₹2,50,000 total for creator fees. Instagram Reels first, YouTube Shorts or a short review as a bonus."
-};
-
-const SAMPLE_PRESETS = {
-  skincare: DEFAULT_BRIEF,
-  fitness: {
-    brand:"PulseFit (Demo Brand)", product:"Home-workout app with Hindi coaching",
-    goal:"App installs and 7-day free-trial starts from fitness creators",
-    budgetINR:300000, platforms:["Instagram","YouTube"], niche:"fitness",
-    audience:"Men and women 18-34, gym beginners, Hindi and English, India metros",
-    locationLanguage:"India — Hindi and English", timeline:"Launch in 2 weeks, content live over 7 days",
-    briefText:"We are launching PulseFit, a home-workout app with Hindi voice coaching and no-equipment plans. We want fitness and wellness creators who can show a real 7-day morning routine, be honest about soreness and consistency, and drive trial sign-ups with a trackable link. No fake transformation claims, no before/after photos. Budget is ₹3,00,000 total for creator fees. Instagram Reels and YouTube Shorts first."
-  },
-  food: {
-    brand:"MasalaKart (Demo Brand)", product:"Ready-to-cook regional spice kits",
-    goal:"First orders and recipe content that families actually cook from",
-    budgetINR:180000, platforms:["Instagram","YouTube"], niche:"food",
-    audience:"Women 25-44, home cooks, Hindi and English, India",
-    locationLanguage:"India — Hindi and English", timeline:"Launch in 4 weeks, content live over 14 days",
-    briefText:"MasalaKart sells ready-to-cook regional spice kits for busy home cooks. We want food and cooking creators who can cook one full family meal with a kit in under 20 minutes, show the real taste reaction at the table, and share an honest verdict on spice level. Regional recipes welcome. No scripted praise. Budget is ₹1,80,000 total for creator fees. Instagram Reels first, YouTube recipe videos as a bonus."
-  }
-};
-
-function norm(s){return String(s||"").toLowerCase().trim();}
-function tokens(s){return norm(s).split(/[^a-z0-9]+/).filter(t=>t.length>2);}
-function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
-function round1(v){return Math.round(v*10)/10;}
-
-function scoreCreator(brief, creator){
-  const niche = norm(brief.niche);
-  const briefWords = new Set(tokens([brief.briefText,brief.product,brief.goal,brief.niche].join(" ")));
-  let nicheScore = 0; const why = [];
-  if(creator.niches.map(norm).includes(niche)){ nicheScore = 30; why.push(`Exact niche match: ${brief.niche}`); }
-  else {
-    const related = RELATED_NICHES[niche] || [];
-    const hit = creator.niches.find(n=>related.includes(norm(n)));
-    if(hit){ nicheScore = 19; why.push(`Adjacent niche: ${hit} sits next to ${brief.niche}`); }
-    else if(creator.niches.some(n=>briefWords.has(norm(n)))){ nicheScore = 12; why.push("Niche mentioned in the brief text"); }
-    else why.push(`Niche gap: creator focuses on ${creator.niches.join(", ")}`);
-  }
-  // Audience: overlap of creator audience tags with brief audience + location/language
-  const briefAudienceText = norm([brief.audience,brief.locationLanguage].join(" "));
-  const audienceHits = creator.audience.filter(tag=>{
-    const t = norm(tag);
-    return briefAudienceText.includes(t) || tokens(t).some(w=>briefAudienceText.includes(w));
-  });
-  const audienceScore = clamp(audienceHits.length * 4, 0, 20);
-  if(audienceHits.length) why.push(`Audience overlap: ${audienceHits.slice(0,3).join(", ")}`);
-  else why.push("Limited audience overlap with the brief");
-  // Engagement quality: rate + view-through ratio
-  const viewRatio = creator.followers ? creator.avgViews/creator.followers : 0;
-  const engagementScore = clamp((creator.engagementRate/9)*13 + clamp(viewRatio,0,0.6)/0.6*7, 0, 20);
-  why.push(`${creator.engagementRate}% demo engagement, ${Math.round(viewRatio*100)}% avg views vs followers`);
-  // Platform fit
-  const wanted = (brief.platforms||[]).map(norm);
-  const platformHits = creator.platforms.filter(p=>wanted.includes(norm(p)));
-  const platformScore = wanted.length ? (platformHits.length/wanted.length)*15 : 8;
-  if(platformHits.length) why.push(`Active on ${platformHits.join(" + ")}`);
-  else why.push(`Not on requested platforms (${creator.platforms.join(", ")})`);
-  // Budget fit: ideal per-creator fee assumes ~6 creators
-  const budget = Number(brief.budgetINR)||0;
-  const ideal = budget>0 ? budget/6 : creator.rateINR;
-  let budgetScore;
-  if(creator.rateINR <= ideal) budgetScore = 15;
-  else if(creator.rateINR <= ideal*1.8) budgetScore = 11;
-  else if(creator.rateINR <= ideal*3) budgetScore = 7;
-  else if(creator.rateINR <= budget) budgetScore = 4;
-  else budgetScore = 1;
-  why.push(creator.rateINR<=ideal ? "Fee fits a 6-creator split of the budget" : "Fee is above the 6-creator split — fewer, bigger creators");
-  const breakdown = {
-    niche: round1(nicheScore), audience: round1(audienceScore),
-    engagement: round1(engagementScore), platform: round1(platformScore), budget: round1(budgetScore)
-  };
-  const total = round1(Object.values(breakdown).reduce((a,b)=>a+b,0));
-  return {creator, total, breakdown, why};
+/* ---------- pure engine (unit-tested) ---------- */
+function clamp(n, lo, hi){ return Math.max(lo, Math.min(hi, n)); }
+function scoreCreator(c, brief){
+  const niche = c.niches.includes(brief.niche) ? 100
+    : c.niches.some(n => (ADJACENT[brief.niche]||[]).includes(n)) ? 55 : 18;
+  const audience = c.audience;
+  const engagement = clamp(Math.round(c.eng * 11), 0, 100);
+  const budget = brief.budget > 0 ? clamp(Math.round(110 - (c.fee / brief.budget) * 160), 5, 100) : 5;
+  const hits = c.platforms.filter(p => brief.platforms.includes(p)).length;
+  const platform = brief.platforms.length ? Math.round((hits / brief.platforms.length) * 100) : 50;
+  const signals = { niche, audience, engagement, budget, platform };
+  const score = Math.round(Object.keys(WEIGHTS).reduce((s,k)=>s + signals[k]*WEIGHTS[k]/100, 0));
+  const labels = { niche:"niche fit", audience:"audience match", engagement:"engagement",
+    budget:"budget efficiency", platform:"platform fit" };
+  const sorted = Object.keys(signals).sort((a,b)=>signals[b]-signals[a]);
+  const why = sorted.slice(0,2).map(k => `${labels[k]} ${signals[k]}/100`);
+  const weakest = sorted[sorted.length-1];
+  const whyNot = `${labels[weakest]} is the weakest signal (${signals[weakest]}/100)`;
+  return { ...c, signals, score, why, whyNot };
 }
-
 function rankCreators(brief, creators){
-  return (creators||CREATORS).map(c=>scoreCreator(brief,c))
-    .sort((a,b)=> b.total-a.total || b.creator.engagementRate-a.creator.engagementRate || a.creator.rateINR-b.creator.rateINR);
+  return (creators || CREATORS).map(c => scoreCreator(c, brief))
+    .sort((a,b)=> b.score - a.score || a.fee - b.fee)
+    .map((c,i)=>({ ...c, rank: i+1 }));
+}
+function allocate(ranked, budget){
+  const plan = []; let spent = 0;
+  for (const c of ranked){
+    if (plan.length >= PLAN_CAP) break;
+    if (c.score < SCORE_FLOOR) continue;
+    if (spent + c.fee <= budget){ plan.push(c.id); spent += c.fee; }
+  }
+  return { planIds: plan, spent, remaining: budget - spent };
+}
+function swapCandidate(ranked, planIds, outId, budget){
+  const spent = ranked.filter(c=>planIds.includes(c.id)).reduce((s,c)=>s+c.fee,0);
+  const out = ranked.find(c=>c.id===outId);
+  const room = budget - (spent - (out ? out.fee : 0));
+  const pool = ranked.filter(c=>!planIds.includes(c.id) && c.score >= SCORE_FLOOR);
+  const feasible = pool.filter(c=>c.fee <= room)
+    .sort((a,b)=> (room - a.fee) - (room - b.fee) || b.score - a.score);
+  if (feasible.length) return { candidate: feasible[0], room, reason: null };
+  const cheapest = pool.slice().sort((a,b)=>a.fee-b.fee)[0];
+  return { candidate: null, room,
+    reason: cheapest ? `No replacement fits the freed ₹${room.toLocaleString("en-IN")} — cheapest option is ${cheapest.name} at ₹${cheapest.fee.toLocaleString("en-IN")}.`
+                     : "No other creator clears the score floor." };
+}
+function parseBudget(text){
+  const t = " " + String(text).toLowerCase().replace(/,/g,"") + " ";
+  let m = t.match(/(\d+(?:\.\d+)?)\s*(cr|crore)\b/); if (m) return Math.round(parseFloat(m[1]) * 1e7);
+  m = t.match(/(\d+(?:\.\d+)?)\s*(lakh|lac|l)\b/); if (m) return Math.round(parseFloat(m[1]) * 1e5);
+  m = t.match(/(\d+(?:\.\d+)?)\s*k\b/); if (m) return Math.round(parseFloat(m[1]) * 1e3);
+  m = t.match(/(?:₹|rs\.?|inr)\s*(\d{4,})/); if (m) return parseInt(m[1],10);
+  m = t.match(/\b(\d{5,})\b/); if (m) return parseInt(m[1],10);
+  return null;
+}
+function parsePrompt(text){
+  const t = String(text).toLowerCase();
+  const nicheKeys = { skincare:["skincare","skin","serum","beauty","glow"], fitness:["fitness","gym","protein","yoga","workout"],
+    food:["food","recipe","meal","kitchen","restaurant"], tech:["tech","gadget","app","phone","saas"],
+    fashion:["fashion","style","clothing","outfit"], travel:["travel","trip","hotel","tour"] };
+  let niche = null;
+  for (const k of Object.keys(nicheKeys)) if (nicheKeys[k].some(w=>t.includes(w))){ niche = k; break; }
+  const platforms = ["Instagram","YouTube","LinkedIn","X"].filter(p =>
+    t.includes(p.toLowerCase()) || (p==="Instagram" && /\binsta\b/.test(t)) || (p==="YouTube" && /\byt\b/.test(t)));
+  const budget = parseBudget(text);
+  const aud = String(text).match(/\b(women|men|moms|students|families|founders|gen z|millennials)[^,.]*/i);
+  return { niche, platforms, budget, audience: aud ? aud[0].trim() : null,
+    parsedAny: Boolean(niche || platforms.length || budget || aud) };
+}
+function validateState(raw){
+  try{
+    const s = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!s || typeof s !== "object" || !s.brief) return null;
+    const b = s.brief;
+    if (!NICHE_LABEL[b.niche] || !(Number(b.budget) >= 0) || !Array.isArray(b.platforms)) return null;
+    return { brief:{ brand:String(b.brand||""), niche:b.niche, audience:String(b.audience||""),
+        budget:Number(b.budget), platforms:b.platforms.filter(p=>["Instagram","YouTube","LinkedIn","X"].includes(p)) },
+      pins:Array.isArray(s.pins) ? s.pins.filter(id=>CREATORS.some(c=>c.id===id)).slice(0,3) : [],
+      drafts:(s.drafts && typeof s.drafts==="object") ? s.drafts : {} };
+  }catch(e){ return null; }
+}
+function inr(n){ return "₹" + Math.round(n).toLocaleString("en-IN"); }
+function esc(s){ return String(s).replace(/[&<>"']/g, ch =>
+  ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch])); }
+
+if (typeof module !== "undefined" && module.exports){
+  module.exports = { CREATORS, WEIGHTS, scoreCreator, rankCreators, allocate,
+    swapCandidate, parseBudget, parsePrompt, validateState, inr };
 }
 
-function allocateBudget(ranked, budgetINR, maxCreators){
-  const budget = Number(budgetINR)||0; const cap = maxCreators||6;
-  const selected = []; let spent = 0;
-  for(const item of ranked){
-    if(selected.length>=cap) break;
-    if(item.total < 35) continue;
-    if(spent + item.creator.rateINR <= budget){ selected.push(item); spent += item.creator.rateINR; }
-  }
-  // If nothing fits (tiny budget), surface the single best affordable-or-closest option flagged over budget
-  const reach = selected.reduce((a,i)=>a+i.creator.avgViews,0);
-  return {
-    selected, spent, remaining: budget-spent,
-    reachLow: Math.round(reach*0.7), reachHigh: Math.round(reach*1.3),
-    avgScore: selected.length ? round1(selected.reduce((a,i)=>a+i.total,0)/selected.length) : 0
-  };
+/* ---------- browser app ---------- */
+if (typeof document !== "undefined"){
+const $ = id => document.getElementById(id);
+const state = { brief:{ ...PRESETS.skincare }, ranked:[], planIds:[], spent:0,
+  pins:[], drafts:{}, filter:"all", sort:"rank", undo:null, stale:false, ms:0 };
+let toastTimer = null, toastLeft = 5000, toastStart = 0;
+function toast(msg){
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  toastLeft = 5000; toastStart = performance.now();
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.remove("show"), toastLeft);
 }
-
-function buildOutreach(brief, item){
-  const c = item.creator;
-  const first = c.name.replace(" (Demo)","").split(" ")[0];
-  return `Hi ${first},
-
-I'm reaching out from ${brief.brand||"our team"} about a paid collaboration for ${brief.product||"our upcoming launch"}.
-
-Why you: your ${c.style.toLowerCase()} style and your ${c.niches.join("/")} audience are a strong fit for our goal — ${(brief.goal||"an honest, useful creator review").toLowerCase()}.
-
-What we have in mind:
-• 1 ${c.platforms[0]} post/reel showing the product in a real routine, in your own voice
-• Honest first impressions — no scripted claims, no exaggerated before/after
-• Timeline: ${brief.timeline||"flexible, to discuss together"}
-• Indicative fee for this brief: ₹${c.rateINR.toLocaleString("en-IN")} (demo rate — happy to discuss scope)
-
-If you're open to it, I'll share the full brief, product details and usage terms. Would a short call this week work?
-
-Thanks,
-Team ${brief.brand||""}`.trim();
+function toastPause(pause){
+  const el = $("toast"); if (!el.classList.contains("show")) return;
+  if (pause){ clearTimeout(toastTimer); toastLeft = Math.max(600, toastLeft - (performance.now()-toastStart)); }
+  else { toastStart = performance.now(); clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>el.classList.remove("show"), toastLeft); }
 }
-
-function toCSV(rows){
-  const esc = v => `"${String(v??"").replace(/"/g,'""')}"`;
-  const head = ["rank","creator_demo","handle","platforms","niches","followers_demo","avg_views_demo","engagement_rate_demo_pct","rate_inr_demo","match_score","niche","audience","engagement","platform","budget","selected_in_plan","why"];
-  const lines = rows.map((r,i)=>[i+1,r.creator.name,r.creator.handle,r.creator.platforms.join("; "),r.creator.niches.join("; "),
-    r.creator.followers,r.creator.avgViews,r.creator.engagementRate,r.creator.rateINR,r.total,
-    r.breakdown.niche,r.breakdown.audience,r.breakdown.engagement,r.breakdown.platform,r.breakdown.budget,
-    r.selected?"yes":"no",r.why.join(" | ")].map(esc).join(","));
-  return [head.map(esc).join(","),...lines].join("\n");
+/* Focus preservation (Devin Ultra catch, 19 Dec): reordering/re-rendering
+   rows drops focus + caret from a draft being typed. Cards/filters/chips/
+   drawer re-render via innerHTML, so capture identity+value+caret before
+   and refocus the matching element after. (moveBefore would only help if
+   nodes were moved, not recreated; refocus+caret restore is the fix here.) */
+function captureFocus(){
+  const el = document.activeElement;
+  if (!el || el === document.body) return null;
+  let sel = null;
+  if (el.id) sel = "#" + CSS.escape(el.id);
+  else if (el.dataset && el.dataset.act) sel = `[data-act="${el.dataset.act}"][data-id="${el.dataset.id}"]`;
+  else if (el.dataset && el.dataset.filter) sel = `[data-filter="${el.dataset.filter}"]`;
+  else if (el.dataset && el.dataset.chip) sel = `[data-chip="${el.dataset.chip}"]`;
+  else if (el.dataset && el.dataset.cmd) sel = `[data-cmd="${CSS.escape(el.dataset.cmd)}"]`;
+  if (!sel) return null;
+  const token = { sel, act: el.dataset ? el.dataset.act : null };
+  if (/INPUT|TEXTAREA/.test(el.tagName)){
+    token.value = el.value; token.scrollTop = el.scrollTop;
+    try{ token.start = el.selectionStart; token.end = el.selectionEnd; }catch(e){ /* number inputs */ }
+  }
+  return token;
 }
-
-function buildDecisionSummary(brief, ranked, plan){
-  const top = ranked && ranked[0];
-  const decisions = [], actions = [], risks = [];
-  if(top){
-    decisions.push(`Top pick: ${top.creator.name} at ${top.total}/100 — ${top.why[0]||"best overall fit"}.`);
+function restoreFocus(token){
+  if (!token) return;
+  let el = document.querySelector(token.sel);
+  if (!el && token.act === "swap" && !$("undoBar").hidden) el = $("undoBtn");
+  if (!el) return;
+  if (token.value !== undefined && /INPUT|TEXTAREA/.test(el.tagName) && el.value !== token.value)
+    el.value = token.value;
+  el.focus({ preventScroll:true });
+  if (token.start !== undefined && token.start !== null){
+    try{ el.setSelectionRange(token.start, token.end); }catch(e){ /* unsupported type */ }
   }
-  if(plan && plan.selected.length){
-    decisions.push(`Budget plan: ${plan.selected.length} creator${plan.selected.length===1?"":"s"} for ₹${plan.spent.toLocaleString("en-IN")} of ₹${Number(brief.budgetINR||0).toLocaleString("en-IN")}${plan.remaining>0?`, leaving ₹${plan.remaining.toLocaleString("en-IN")} unspent for boosts or one more creator`:" — full budget allocated, nothing overspent"}.`);
-    decisions.push(`Expected reach: ${plan.reachLow.toLocaleString("en-IN")}–${plan.reachHigh.toLocaleString("en-IN")} views (estimate range from demo average views, ±30%).`);
-    decisions.push(`Average match quality in plan: ${plan.avgScore}/100 across niche, audience, engagement, platform and budget signals.`);
-  } else {
-    decisions.push("No creator fits this budget yet — raise the total budget or widen the niche before deciding.");
-  }
-  if(plan && plan.selected.length){
-    actions.push(`Send outreach drafts to the ${plan.selected.length} planned creators first, starting with ${plan.selected[0].creator.name}.`);
-  }
-  actions.push("Verify each real creator's live metrics, rate card, usage rights and exclusivity before contracting — demo numbers here are fictional.");
-  actions.push(`Lock content dates against the timeline (${brief.timeline||"to confirm"}) and agree deliverables, revisions and payment terms in writing.`);
-  actions.push("Export the shortlist (CSV/JSON) for the brand team; demo-data labelling travels inside the files.");
-  risks.push("Demo data: every creator, follower count and fee in this build is fictional — do not contract or quote from these numbers.");
-  risks.push("Compliance: paid posts need clear disclosure (#ad / paid-partnership tag) and honest, unscripted claims — no exaggerated before/after or guaranteed results.");
-  if(top && top.breakdown.niche < 30) risks.push(`Niche risk: even the top pick is not an exact ${brief.niche} match (${top.breakdown.niche}/30) — widen the niche or accept adjacent creators.`);
-  if(plan && plan.selected.length===1) risks.push("Concentration risk: the plan depends on a single creator — consider splitting budget across two or three smaller creators.");
-  if(plan && brief.budgetINR>0 && plan.remaining > brief.budgetINR*0.35) risks.push("Budget risk: over a third of the budget is unallocated — add creators or reserve it deliberately for whitelisting/boosts.");
-  const platformsUsed = new Set((plan?plan.selected:[]).flatMap(i=>i.creator.platforms));
-  if(plan && plan.selected.length>1 && platformsUsed.size===1) risks.push(`Platform risk: the whole plan sits on ${[...platformsUsed][0]} — one algorithm change hits every post.`);
-  return {decisions, actions, risks};
+  if (token.scrollTop) el.scrollTop = token.scrollTop;
 }
+function initials(name){ return name.split(" ").map(w=>w[0]).slice(0,2).join("").toUpperCase(); }
+function avatarClass(c){ return NICHE_CLASS[c.niches[0]] || "n-tech"; }
 
-const SHORTLIST_LIMIT = 8;
-const PLAN_MAX_CREATORS = 6;
-
-function buildShortlistPlan(brief, creators, shortlistLimit, maxCreators){
-  const ranked = rankCreators(brief, creators);
-  const shortlist = ranked.slice(0, shortlistLimit || SHORTLIST_LIMIT);
-  const plan = allocateBudget(shortlist, brief.budgetINR, maxCreators || PLAN_MAX_CREATORS);
-  const selectedIds = new Set(plan.selected.map(i=>i.creator.id));
-  const shortlistWithSelection = shortlist.map(r=>({...r, selected: selectedIds.has(r.creator.id)}));
-  const rankedWithSelection = ranked.map(r=>({...r, selected: selectedIds.has(r.creator.id)}));
-  const decision = buildDecisionSummary(brief, rankedWithSelection, plan);
-  return {ranked: rankedWithSelection, shortlist: shortlistWithSelection, plan, decision};
+function readForm(){
+  return { brand:$("fBrand").value.trim(), niche:$("fNiche").value,
+    audience:$("fAudience").value.trim(),
+    budget: Math.max(0, Number($("fBudget").value) || 0),
+    platforms:[...document.querySelectorAll('input[name="platform"]:checked')].map(i=>i.value) };
 }
-
-function buildExportPayload(state){
-  const {brief, shortlist, plan, decision, ms} = state;
-  return {
-    generatedAt: new Date().toISOString(),
-    demoData: true,
-    note: "All creators and metrics are fictional demo data.",
-    brief,
-    matchMs: Math.round((ms||0)*100)/100,
-    plan: {
-      creatorCount: plan.selected.length,
-      spentINR: plan.spent,
-      remainingINR: plan.remaining,
-      reachEstimateViews: [plan.reachLow, plan.reachHigh],
-      avgMatchScore: plan.avgScore
-    },
-    decisionSummary: decision || buildDecisionSummary(brief, state.ranked || shortlist, plan),
-    shortlist: shortlist.map((r,i)=>({
-      rank: i+1,
-      creator: r.creator,
-      matchScore: r.total,
-      breakdown: r.breakdown,
-      why: r.why,
-      selectedInPlan: !!r.selected,
-      outreachDraft: buildOutreach(brief, r)
-    }))
-  };
+function writeForm(b){
+  $("fBrand").value = b.brand; $("fNiche").value = b.niche;
+  $("fAudience").value = b.audience; $("fBudget").value = b.budget;
+  document.querySelectorAll('input[name="platform"]').forEach(i=>{ i.checked = b.platforms.includes(i.value); });
 }
-
-if(typeof module!=="undefined" && module.exports){
-  module.exports = {CREATORS, DEFAULT_BRIEF, SAMPLE_PRESETS, SHORTLIST_LIMIT, PLAN_MAX_CREATORS, scoreCreator, rankCreators, allocateBudget, buildShortlistPlan, buildOutreach, buildDecisionSummary, buildExportPayload, toCSV};
+function renderChips(){
+  const _f = captureFocus();
+  const b = state.brief;
+  const chips = [
+    ["niche","NICHE · " + NICHE_LABEL[b.niche]], ["budget","BUDGET · " + inr(b.budget)],
+    ["platforms","PLATFORMS · " + (b.platforms.join(" + ") || "Any platform")],
+    ["audience","AUDIENCE · " + (b.audience || "Audience not set")],
+    ["brand","BRAND · " + (b.brand || "Brand not set")]
+  ];
+  $("chips").innerHTML = chips.map(([k,label]) =>
+    `<span class="chip chip-artefact">${esc(label)}<button type="button" data-chip="${k}" aria-label="Clear ${k}">✕</button></span>`).join("");
+  $("chips").querySelectorAll("[data-chip]").forEach(btn =>
+    btn.addEventListener("click", ()=>clearChip(btn.dataset.chip)));
+  restoreFocus(_f);
 }
-
-/* ---------------- Browser UI ---------------- */
-if(typeof document!=="undefined"){
-  const $ = id => document.getElementById(id);
-  const fmtINR = n => "₹" + Math.round(n).toLocaleString("en-IN");
-  const esc = v => String(v??"").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-  const fmtNum = n => n>=100000 ? (n/100000).toFixed(1).replace(/\.0$/,"")+"L" : n>=1000 ? (n/1000).toFixed(1).replace(/\.0$/,"")+"K" : String(n);
-  let current = null; // {brief, ranked, plan, ms, aiNote}
-  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ICON = {
-    bolt:'<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z" fill="currentColor"/></svg>',
-    mail:'<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="m4 7 8 6 8-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    copy:'<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    check:'<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    spark:'<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" fill="currentColor"/><path d="M19 15.5l.9 2.6 2.6.9-2.6.9L19 22.5l-.9-2.6-2.6-.9 2.6-.9L19 15.5Z" fill="currentColor"/></svg>'
-  };
-  let activeRunId = 0;
-  function countUp(el, target, format, dur){
-    if(!el) return;
-    if(el._countRaf){ cancelAnimationFrame(el._countRaf); el._countRaf=0; }
-    const token=(el._countToken||0)+1;
-    el._countToken=token;
-    const endVal=Number(target)||0;
-    if(reducedMotion() || !(endVal>0)){ el.textContent=format(endVal); return; }
-    const t0=performance.now(), D=dur||600;
-    function frame(now){
-      if(el._countToken!==token) return;
-      const k=Math.max(0,Math.min(1,(now-t0)/D)), e=1-Math.pow(1-k,3);
-      el.textContent=format(k>=1 ? endVal : endVal*e);
-      if(k<1) el._countRaf=requestAnimationFrame(frame);
-      else el._countRaf=0;
-    }
-    el._countRaf=requestAnimationFrame(frame);
+function clearChip(key){
+  const b = { ...state.brief };
+  if (key==="budget") b.budget = 0;
+  if (key==="platforms") b.platforms = [];
+  if (key==="audience") b.audience = "";
+  if (key==="brand") b.brand = "";
+  if (key==="niche") b.niche = "skincare";
+  state.brief = b; writeForm(b); markStale(); renderChips();
+}
+function markStale(){
+  state.stale = true; $("staleBanner").hidden = false;
+  $("verdictPanel").style.outline = "3px dashed #ffb703";
+}
+function generate(announce){
+  if (announce && typeof Motion !== "undefined" && Motion.ok() && !state.generating){
+    state.generating = true; const _f = captureFocus(); Motion.skeleton();
+    setTimeout(()=>{ state.generating = false; generateNow(announce); restoreFocus(_f); }, 450);
+    return;
   }
-
-  function readBrief(){
-    return {
-      brand:$("brand").value.trim(), product:$("product").value.trim(), goal:$("goal").value.trim(),
-      budgetINR:Number($("budget").value)||0,
-      platforms:[...document.querySelectorAll('input[name="platform"]:checked')].map(i=>i.value),
-      niche:$("niche").value, audience:$("audience").value.trim(),
-      locationLanguage:$("locationLanguage").value.trim(), timeline:$("timeline").value.trim(),
-      briefText:$("briefText").value.trim()
-    };
-  }
-  function writeBrief(b){
-    $("brand").value=b.brand||""; $("product").value=b.product||""; $("goal").value=b.goal||"";
-    $("budget").value=b.budgetINR||""; $("niche").value=b.niche||"skincare";
-    $("audience").value=b.audience||""; $("locationLanguage").value=b.locationLanguage||"";
-    $("timeline").value=b.timeline||""; $("briefText").value=b.briefText||"";
-    document.querySelectorAll('input[name="platform"]').forEach(i=>{ i.checked=(b.platforms||[]).includes(i.value); });
-  }
-  function toast(msg){
-    const t=$("toast");
-    t.textContent=msg;
-    t.classList.remove("show");
-    void t.offsetWidth;
-    t.classList.add("show");
-    clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),3200);
-  }
-  const sleep = ms => new Promise(r=>setTimeout(r,ms));
-
-  async function runPipeline(brief, runId){
-    const steps=[...document.querySelectorAll(".step")];
-    steps.forEach(s=>s.classList.remove("active","done"));
-    const pipe=$("pipeline"); if(pipe) pipe.style.setProperty("--progress","0");
-    const t0=performance.now();
-    const {ranked, shortlist, plan, decision}=buildShortlistPlan(brief);
-    const ms=performance.now()-t0;
-    let doneCount=0;
-    for(const s of steps){
-      if(runId!==activeRunId) return null;
-      s.classList.add("active");
-      await sleep(reducedMotion()?30:260);
-      if(runId!==activeRunId) return null;
-      s.classList.remove("active"); s.classList.add("done");
-      doneCount++; if(pipe) pipe.style.setProperty("--progress",String(doneCount/steps.length));
-    }
-    return {ranked, shortlist, plan, decision, ms};
-  }
-
-  function bar(label, value, max){
-    const pct=clamp(value/max*100,0,100);
-    return `<div class="bar-row"><span>${esc(label)}</span><div class="bar" role="img" aria-label="${label} ${value} of ${max}"><i data-w="${pct}"></i></div><b>${value}/${max}</b></div>`;
-  }
-
-  function render(){
-    if(!current) return;
-    const {brief, ranked, shortlist, plan, decision, ms} = current;
-    const msText = ms<1 ? ms.toFixed(2)+" ms" : ms.toFixed(1)+" ms";
-    countUp($("matchMs"), ms, v=> (ms<1 ? v.toFixed(2) : v.toFixed(1))+" ms", 700);
-    countUp($("statCreators"), plan.selected.length, v=>{ const n=Math.round(v); return n+(n===1?" creator":" creators"); });
-    countUp($("statSpend"), plan.spent, v=>fmtINR(v)+" of "+fmtINR(brief.budgetINR));
-    countUp($("statReach"), plan.reachHigh, v=>fmtNum(Math.round(plan.reachLow*(plan.reachHigh?v/plan.reachHigh:1)))+"–"+fmtNum(Math.round(v))+" views (est.)");
-    countUp($("statScore"), plan.avgScore, v=>round1(v)+" / 100 avg match");
-    $("resultsTitle").textContent = `Shortlist for ${brief.brand||"your brief"}`;
-    $("resultsSub").textContent = `${ranked.length} demo creators scored locally in ${msText}. Top ${shortlist.length} shown; plan picks the best fit within budget. All creator data is fictional demo data.`;
-    $("exportCsv").disabled=false; $("exportJson").disabled=false;
-    $("speedLocal").textContent = msText;
-    $("speedCount").textContent = ranked.length + " creators";
-    const fillList = (id, items) => { $(id).innerHTML = items.map(x=>`<li><span>${esc(x)}</span></li>`).join(""); };
-    fillList("decisionList", decision.decisions);
-    fillList("actionList", decision.actions);
-    fillList("riskList", decision.risks);
-    const top=shortlist;
-    const emptyNote = plan.selected.length ? "" : '<div class="empty-plan"><em>No creator fits this budget yet.</em><p>Raise the total budget or widen the niche — the ranked list below still shows the closest fits.</p></div>';
-    $("cards").innerHTML = emptyNote + top.map((r,i)=>{
-      const c=r.creator; const initials=c.name.replace(" (Demo)","").split(" ").map(w=>w[0]).slice(0,2).join("");
-      return `<article class="creator spot ${i===0?"featured":""} ${r.selected?"selected":""}" data-i="${i}">${i===0?'<span class="corner" aria-hidden="true"></span>':""}
-        <div class="rank-numeral" aria-hidden="true">${String(i+1).padStart(2,"0")}</div>
-        <div class="creator-head">
-          <div class="avatar" aria-hidden="true">${esc(initials)}</div>
-          <div class="creator-id"><h3><span class="rank">#${i+1}</span>${esc(c.name)}</h3><p>${esc(c.handle)} · ${esc(c.platforms.join(" · "))}</p></div>
-          <div class="score-ring" role="img" aria-label="Match score ${r.total} of 100">
-            <svg viewBox="0 0 66 66" aria-hidden="true"><circle class="track" cx="33" cy="33" r="26"/><circle class="arc" data-score="${r.total}" cx="33" cy="33" r="26"/><circle class="arc-dot" cx="59" cy="33" r="2.6" data-rot="${(r.total*3.6).toFixed(1)}deg"/></svg>
-            <div class="score-num"><strong data-count="${r.total}">0</strong><span>match</span></div>
-          </div>
-        </div>
-        <div class="chips">${c.niches.map(n=>`<span>${esc(n)}</span>`).join("")}<span class="demo-chip">demo data</span>${r.selected?'<span class="plan-chip">'+ICON.check+'in budget plan</span>':""}</div>
-        <p class="style">${esc(c.style)} · ${esc(c.languages.join("/"))} · ${esc(c.locations.join(", "))}</p>
-        <div class="metrics">
-          <div><b>${fmtNum(c.followers)}</b><span>followers*</span></div>
-          <div><b>${fmtNum(c.avgViews)}</b><span>avg views*</span></div>
-          <div><b>${c.engagementRate}%</b><span>engagement*</span></div>
-          <div><b>${fmtINR(c.rateINR)}</b><span>indicative fee*</span></div>
-        </div>
-        <div class="bars">
-          ${bar("Niche fit",r.breakdown.niche,30)}${bar("Audience",r.breakdown.audience,20)}
-          ${bar("Engagement",r.breakdown.engagement,20)}${bar("Platform",r.breakdown.platform,15)}${bar("Budget fit",r.breakdown.budget,15)}
-        </div>
-        <ul class="why">${r.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>
-        <div class="creator-actions">
-          <button type="button" class="btn small outline" data-outreach="${esc(c.id)}" data-cursor="Draft">${ICON.mail}<span>Outreach draft</span></button>
-          <button type="button" class="btn small outline" data-copy="${esc(c.id)}" data-cursor="Copy">${ICON.copy}<span>Copy draft</span></button>
-        </div>
-        <div class="outreach" id="outreach-${esc(c.id)}" hidden><div>
-          <label for="draft-${esc(c.id)}">Outreach draft for ${esc(c.name)} — edit before sending</label>
-          <textarea id="draft-${esc(c.id)}" rows="11">${esc(buildOutreach(brief,r))}</textarea>
-        </div></div>
-      </article>`;
-    }).join("");
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      $("cards").querySelectorAll(".creator").forEach(c=>c.style.setProperty("--i",c.dataset.i));
-      $("cards").querySelectorAll(".arc-dot").forEach(d=>d.style.setProperty("--rot",d.dataset.rot));
-      $("cards").querySelectorAll(".arc").forEach(a=>{ a.style.strokeDashoffset=String(163.4*(1-Number(a.dataset.score)/100)); });
-      $("cards").querySelectorAll(".bar i").forEach(b=>{ b.style.width=b.dataset.w+"%"; });
-      $("cards").querySelectorAll("[data-count]").forEach(el=>countUp(el,Number(el.dataset.count),v=>String(Math.round(v)),1000));
-    }));
-    bindSpotlight($("cards")); rollify($("cards"));
-    $("cards").querySelectorAll("[data-outreach]").forEach(btn=>btn.addEventListener("click",()=>{
-      const box=$("outreach-"+btn.dataset.outreach);
-      const opening=box.hidden;
-      btn.setAttribute("aria-expanded",String(opening));
-      if(opening){ box.hidden=false; requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.add("open")));
-        setTimeout(()=>box.querySelector("textarea").focus(),reducedMotion()?0:420); }
-      else { box.classList.remove("open"); setTimeout(()=>{ box.hidden=true; },reducedMotion()?0:600); }
-    }));
-    $("cards").querySelectorAll("[data-copy]").forEach(btn=>btn.addEventListener("click",async()=>{
-      const ta=$("draft-"+btn.dataset.copy);
-      try{ await navigator.clipboard.writeText(ta.value); }
-      catch(e){ const box=ta.closest(".outreach"); box.hidden=false; box.classList.add("open"); ta.select(); document.execCommand("copy"); }
-      toast("Outreach draft copied");
-      const orig=btn.innerHTML; btn.classList.add("copied"); btn.innerHTML=ICON.check+"<span>Copied</span>";
-      setTimeout(()=>{ btn.classList.remove("copied"); btn.innerHTML=orig; rollify(btn); },1700);
-    }));
-  }
-
-  async function generate(useAI, opts){
-    const brief=readBrief();
-    if(!brief.briefText && !brief.product){ toast("Add a brief or product first"); $("briefText").focus(); return; }
-    if(!brief.platforms.length){ toast("Pick at least one platform"); return; }
-    if(!(brief.budgetINR>0)){ toast("Add a total creator budget in ₹"); $("budget").focus(); return; }
-    const runId=++activeRunId;
-    const btn=$("generate"); btn.disabled=true; btn.classList.add("loading");
-    btn.innerHTML='<svg class="loop-spin" viewBox="0 0 48 28" fill="none" aria-hidden="true"><path d="M24 14c-4-7-15-7-15 0s11 7 15 0c4-7 15-7 15 0s-11 7-15 0" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><span>Matching…</span>';
-    try{
-      const result=await runPipeline(brief, runId);
-      if(!result || runId!==activeRunId) return;
-      const {ranked,shortlist,plan,decision,ms}=result;
-      current={brief,ranked,shortlist,plan,decision,ms,aiNote:""};
-      render();
-      $("aiNote").hidden=true;
-      $("speedNexus").textContent="not run";
-      $("speedNexusNote").textContent="demo / local mode — no AI latency claimed";
-      if(useAI) await enhanceWithFireworks(brief, ranked);
-      if(runId!==activeRunId) return;
-      if(!(opts && opts.silentToast)){
-        toast("Shortlist ready — scored in "+(current.ms<1?current.ms.toFixed(2):current.ms.toFixed(1))+" ms");
-      }
-      const mm=$("matchMs"); mm.classList.remove("pulse"); void mm.offsetWidth; mm.classList.add("pulse");
-      if(opts && opts.burst) goldBurst($("results"));
-      btn.classList.remove("loading"); btn.classList.add("success"); btn.innerHTML=ICON.check+"<span>Shortlist ready</span>";
-      await sleep(reducedMotion()?0:850);
-      if(runId!==activeRunId) return;
-      btn.classList.remove("success");
-      if(!(opts && opts.noScroll)) $("results").scrollIntoView({behavior:reducedMotion()?"auto":"smooth",block:"start"});
-    } finally {
-      if(runId===activeRunId){
-        btn.disabled=false; btn.classList.remove("loading","success");
-        btn.innerHTML=ICON.bolt+"<span>Generate shortlist</span>"; rollify(btn);
-      }
-    }
-  }
-
-  async function enhanceWithFireworks(brief, ranked){
-    const key=localStorage.getItem("briefloop_fw_key")||"";
-    const model=localStorage.getItem("briefloop_fw_model")||"auto";
-    const note=$("aiNote"); note.hidden=false;
-    if(!key){ note.textContent="Fireworks AI: no API key saved — local deterministic engine used (fully functional offline). Add your own key in Settings to enable open-weights enrichment.";
-      $("speedNexus").textContent="not run";
-      $("speedNexusNote").textContent="no API key saved — no AI latency claimed"; return; }
-    note.textContent="Fireworks AI: enriching brief analysis with "+model+" …";
-    $("speedNexus").textContent="running…";
-    $("speedNexusNote").textContent="Nexus Auto enrichment in flight ("+model+", max effort)";
-    const t0=performance.now();
-    try{
-      const res=await fetch("https://api.fireworks.ai/inference/v1/chat/completions",{
-        method:"POST",
-        headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
-        body:JSON.stringify({model,temperature:0.4,max_tokens:6000,...(model==="auto"?{reasoning_effort:"max"}:{}),messages:[
-          {role:"system",content:"You are BriefLoop's campaign strategist. Be concise and practical. Never invent creator statistics."},
-          {role:"user",content:`Brand: ${brief.brand}\nProduct: ${brief.product}\nGoal: ${brief.goal}\nBudget INR: ${brief.budgetINR}\nPlatforms: ${brief.platforms.join(", ")}\nNiche: ${brief.niche}\nAudience: ${brief.audience}\nLocation/language: ${brief.locationLanguage}\nTimeline: ${brief.timeline}\nBrief: ${brief.briefText}\nTop demo shortlist: ${ranked.slice(0,5).map(r=>r.creator.name+" ("+r.total+")").join(", ")}\nGive: 1) sharper positioning angle, 2) content hooks per platform, 3) risks/compliance watch-outs. Under 220 words.`}
-        ]})
-      });
-      if(!res.ok) throw new Error("HTTP "+res.status);
-      const data=await res.json();
-      const text=data.choices?.[0]?.message?.content?.trim();
-      if(!text) throw new Error("Empty response");
-      const secs=((performance.now()-t0)/1000).toFixed(2);
-      $("speedNexus").textContent=secs+" s";
-      $("speedNexusNote").textContent="measured this run — Nexus Auto ("+model+"), max reasoning effort";
-      note.innerHTML=`<strong>Fireworks AI enrichment</strong> <span>(${esc(model)}, ${secs}s measured)</span><p></p>`;
-      note.querySelector("p").textContent=text;
-    }catch(err){
-      $("speedNexus").textContent="failed";
-      $("speedNexusNote").textContent="enrichment attempt failed — no AI latency claimed";
-      note.textContent=`Fireworks AI unavailable (${err.message}) — local engine results above remain valid. Check your key/model in Settings.`;
-    }
-  }
-
-  function download(name, content, type){
-    const a=document.createElement("a");
-    a.href=URL.createObjectURL(new Blob([content],{type}));
-    a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  }
-
-  function bindSpotlight(root){
-    if(!window.matchMedia("(pointer:fine)").matches) return;
-    (root||document).querySelectorAll(".spot").forEach(el=>{
-      if(el._spot) return; el._spot=true;
-      el.addEventListener("pointermove",e=>{
-        const r=el.getBoundingClientRect();
-        el.style.setProperty("--mx",((e.clientX-r.left)/r.width*100)+"%");
-        el.style.setProperty("--my",((e.clientY-r.top)/r.height*100)+"%");
-      });
-    });
-  }
-  function initFX(){
-    bindSpotlight(document);
-    const revealEls=document.querySelectorAll(".reveal");
-    if("IntersectionObserver" in window && !reducedMotion()){
-      const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }),{threshold:0,rootMargin:"0px 0px -4% 0px"});
-      revealEls.forEach(el=>io.observe(el));
-      setTimeout(()=>revealEls.forEach(el=>el.classList.add("in")),4000);
-    } else revealEls.forEach(el=>el.classList.add("in"));
-    const pre=$("preloader");
-    if(pre){ if(reducedMotion()) pre.remove();
-      else { setTimeout(()=>pre.classList.add("done"),850); setTimeout(()=>pre.remove(),1750);
-             pre.addEventListener("click",()=>pre.classList.add("done")); } }
-    if(!window.matchMedia("(pointer:fine)").matches || reducedMotion()) return;
-    document.querySelectorAll(".magnetic").forEach(el=>{
-      el.addEventListener("pointermove",e=>{
-        const r=el.getBoundingClientRect();
-        const x=(e.clientX-r.left-r.width/2)/r.width, y=(e.clientY-r.top-r.height/2)/r.height;
-        el.style.transform=`translate(${x*10}px,${y*7}px)`;
-      });
-      el.addEventListener("pointerleave",()=>{ el.style.transform=""; });
-    });
-    const dot=$("cursorDot"), ring=$("cursorRing"), label=$("cursorLabel");
-    if(!dot||!ring) return;
-    document.body.classList.add("has-cursor");
-    let mx=innerWidth/2,my=innerHeight/2,rx=mx,ry=my;
-    addEventListener("pointermove",e=>{
-      mx=e.clientX; my=e.clientY;
-      dot.style.transform=`translate(${mx}px,${my}px) translate(-50%,-50%)`;
-      const textEl=e.target.closest("input,textarea,select");
-      document.body.classList.toggle("cursor-text",!!textEl);
-      const labelled=e.target.closest("[data-cursor]");
-      const interactive=e.target.closest("a,button,label,.chip-check,.creator,.stat");
-      if(labelled && !textEl){ label.textContent=labelled.dataset.cursor; ring.classList.add("labelled"); ring.classList.remove("grow"); }
-      else { ring.classList.remove("labelled"); ring.classList.toggle("grow",!!interactive && !textEl); }
-    },{passive:true});
-    const orbit=$("orbitWrap");
-    if(orbit){ let tx=0,ty=0,cx=0,cy=0;
-      addEventListener("pointermove",e=>{ tx=(e.clientX/innerWidth-.5)*16; ty=(e.clientY/innerHeight-.5)*12; },{passive:true});
-      (function orbitLoop(){ cx+=(tx-cx)*.045; cy+=(ty-cy)*.045;
-        orbit.style.transform=`translate(${cx}px,${cy}px)`; requestAnimationFrame(orbitLoop); })(); }
-    (function loop(){
-      rx+=(mx-rx)*.16; ry+=(my-ry)*.16;
-      ring.style.transform=`translate(${rx}px,${ry}px) translate(-50%,-50%)`;
-      requestAnimationFrame(loop);
-    })();
-  }
-
-  
-  /* ---------------- V4 polish ---------------- */
-  function getBtnLabel(btn){
-    if(!btn) return "";
-    if(btn.dataset.label) return btn.dataset.label;
-    const first=btn.querySelector(".roll span, .btn-label");
-    return (first ? first.textContent : btn.textContent || "").trim();
-  }
-  function rollify(scope){
-    const root = scope || document;
-    const btns = root.classList && root.classList.contains("btn") ? [root] : [...root.querySelectorAll(".btn")];
-    btns.forEach(btn=>{
-      if(btn.classList.contains("preset-btn")){
-        const s=[...btn.children].find(el=>el.tagName==="SPAN");
-        if(s && !btn.dataset.label) btn.dataset.label=s.textContent.trim();
-        return;
-      }
-      if(btn.querySelector(".btn-label")) return;
-      const span=[...btn.children].find(el=>el.tagName==="SPAN");
-      if(!span) return;
-      const text=span.textContent.trim();
-      btn.dataset.label=text;
-      span.className="btn-label";
-      span.innerHTML="";
-      const roll=document.createElement("span"); roll.className="roll";
-      const a=document.createElement("span"); a.textContent=text;
-      const b=document.createElement("span"); b.textContent=text; b.setAttribute("aria-hidden","true");
-      roll.append(a,b); span.appendChild(roll);
-    });
-  }
-  function goldBurst(host){
-    if(!host || reducedMotion()) return;
-    host.classList.add("burst-host");
-    const colors=["#e6d5b3","#c9a96e","#0e4d39","#f0eee9"];
-    for(let i=0;i<36;i++){
-      const s=document.createElement("span"); s.className="burst-p";
-      s.style.background=colors[i%colors.length];
-      s.style.left=(12+Math.random()*30)+"%"; s.style.top="86px";
-      const size=3+Math.random()*5; s.style.width=size+"px"; s.style.height=size+"px";
-      host.appendChild(s);
-      const ang=Math.random()*Math.PI*2, dist=60+Math.random()*190;
-      s.animate([
-        {transform:"translate(0,0) scale(1)",opacity:1},
-        {transform:`translate(${Math.cos(ang)*dist}px,${Math.sin(ang)*dist-70}px) scale(.2)`,opacity:0}
-      ],{duration:850+Math.random()*650,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>s.remove();
-    }
-  }
-  function initV4(){
-    rollify(document);
-    // gold ripple on primary/outline buttons
-    document.addEventListener("pointerdown",e=>{
-      const btn=e.target.closest(".btn"); if(!btn || btn.disabled || reducedMotion()) return;
-      const r=btn.getBoundingClientRect(), rip=document.createElement("span");
-      rip.className="ripple"; const d=Math.max(r.width,r.height)*2.1;
-      rip.style.width=rip.style.height=d+"px";
-      rip.style.left=(e.clientX-r.left)+"px"; rip.style.top=(e.clientY-r.top)+"px";
-      btn.appendChild(rip); setTimeout(()=>rip.remove(),800);
-    },{passive:true});
-    // settings disclosure
-    const sT=$("settingsToggle"), sB=$("settingsBody");
-    if(sT && sB) sT.addEventListener("click",()=>{
-      const open=sB.classList.toggle("open");
-      sT.setAttribute("aria-expanded",String(open));
-      const lbl=sT.querySelector(".roll span, span"); if(lbl) lbl.textContent=open?"Hide settings":"Show settings";
-      const dup=sT.querySelectorAll(".roll span")[1]; if(dup) dup.textContent=open?"Hide settings":"Show settings";
-    });
-    // scroll system: progress, back-to-top ring, bg word parallax, ticker velocity skew
-    const prog=$("scrollProgress"), toTop=$("toTop"), arc=$("toTopArc"), bg=$("bgWord"), ticker=document.querySelector(".ticker");
-    let lastY=scrollY, vel=0, ticking=false;
-    function onScroll(){
-      const max=document.documentElement.scrollHeight-innerHeight;
-      const k=max>0?clamp(scrollY/max,0,1):0;
-      if(prog) prog.style.width=(k*100)+"%";
-      if(toTop) toTop.classList.toggle("show",scrollY>650);
-      if(arc) arc.style.strokeDashoffset=String(144.5*(1-k));
-      if(bg && !reducedMotion()) bg.style.transform=`translateY(${scrollY*.14}px)`;
-      vel=clamp((scrollY-lastY)*.06,-7,7); lastY=scrollY;
-      if(ticker && !reducedMotion()) ticker.style.transform=`skewX(${-vel}deg)`;
-      ticking=false;
-    }
-    addEventListener("scroll",()=>{ if(!ticking){ ticking=true; requestAnimationFrame(onScroll); } },{passive:true});
-    (function settle(){ vel*=.92; if(ticker && Math.abs(vel)>.02 && !reducedMotion()) ticker.style.transform=`skewX(${-vel}deg)`; requestAnimationFrame(settle); })();
-    onScroll();
-    if(toTop) toTop.addEventListener("click",()=>scrollTo({top:0,behavior:reducedMotion()?"auto":"smooth"}));
-    // active nav
-    if("IntersectionObserver" in window){
-      const navIO=new IntersectionObserver(es=>es.forEach(e=>{
-        if(e.isIntersecting) document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("active",a.dataset.nav===e.target.id));
-      }),{rootMargin:"-38% 0px -52% 0px"});
-      ["workspace","results","loop","how","settings"].forEach(id=>{ const el=$(id); if(el) navIO.observe(el); });
-      // scramble decode on mono labels, once
-      if(!reducedMotion()){
-        const glyphs="ABCDEFGHIJKLMNOPQRSTUVWXYZ·—/0123456789";
-        const scrIO=new IntersectionObserver(es=>es.forEach(e=>{
-          if(!e.isIntersecting) return; scrIO.unobserve(e.target);
-          const el=e.target, final=el.textContent; el.setAttribute("aria-label",final);
-          let frame=0; const total=16;
-          const iv=setInterval(()=>{
-            frame++;
-            el.textContent=final.split("").map((ch,i)=> i<final.length*frame/total||ch===" " ? ch : glyphs[Math.floor(Math.random()*glyphs.length)]).join("");
-            if(frame>=total){ el.textContent=final; clearInterval(iv); }
-          },34);
-        }),{threshold:.6});
-        document.querySelectorAll(".index-label,.eyebrow").forEach(el=>scrIO.observe(el));
-      }
-    }
-    // creator card 3D tilt (pointer fine only)
-    const cards=$("cards");
-    if(cards && window.matchMedia("(pointer:fine)").matches && !reducedMotion()){
-      cards.addEventListener("pointermove",e=>{
-        const card=e.target.closest(".creator"); if(!card) return;
-        const r=card.getBoundingClientRect();
-        const x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
-        card.style.transform=`rotateX(${(-y*4).toFixed(2)}deg) rotateY(${(x*4).toFixed(2)}deg) translateY(-3px)`;
-        card.style.setProperty("--mx",((x+.5)*100)+"%"); card.style.setProperty("--my",((y+.5)*100)+"%");
-      },{passive:true});
-      cards.addEventListener("pointerout",e=>{
-        const card=e.target.closest(".creator");
-        if(card && !card.contains(e.relatedTarget)) card.style.transform="";
-      },{passive:true});
-    }
-    // hero particle dust
-    const cv=$("dustCanvas"), hero=$("hero");
-    if(cv && hero && !reducedMotion()){
-      const ctx=cv.getContext("2d");
-      const DPR=Math.min(devicePixelRatio||1,1.5);
-      let W=0,H=0,parts=[],running=true,px=0,py=0;
-      function size(){
-        const r=hero.getBoundingClientRect();
-        W=r.width+160; H=r.height+80;
-        cv.width=W*DPR; cv.height=H*DPR; cv.style.width=W+"px"; cv.style.height=H+"px";
-        ctx.setTransform(DPR,0,0,DPR,0,0);
-        const n=innerWidth<620?26:64;
-        parts=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:.7+Math.random()*1.9,
-          vx:(Math.random()-.5)*.16,vy:-.05-Math.random()*.22,ph:Math.random()*Math.PI*2,
-          c:Math.random()<.72?"201,169,110":"52,245,162",d:.4+Math.random()*.9}));
-      }
-      size(); addEventListener("resize",size,{passive:true});
-      hero.addEventListener("pointermove",e=>{
-        const r=hero.getBoundingClientRect();
-        px=(e.clientX-r.left)/r.width-.5; py=(e.clientY-r.top)/r.height-.5;
-      },{passive:true});
-      if("IntersectionObserver" in window)
-        new IntersectionObserver(es=>es.forEach(e=>{ running=e.isIntersecting; }),{threshold:0}).observe(hero);
-      (function dustLoop(now){
-        requestAnimationFrame(dustLoop);
-        if(!running) return;
-        ctx.clearRect(0,0,W,H);
-        for(const p of parts){
-          p.x+=p.vx; p.y+=p.vy; p.ph+=.012;
-          if(p.y<-6){ p.y=H+6; p.x=Math.random()*W; }
-          if(p.x<-6) p.x=W+6; if(p.x>W+6) p.x=-6;
-          const a=.16+.34*Math.abs(Math.sin(p.ph));
-          ctx.beginPath();
-          ctx.arc(p.x+px*22*p.d,p.y+py*16*p.d,p.r,0,Math.PI*2);
-          ctx.fillStyle=`rgba(${p.c},${a.toFixed(3)})`; ctx.fill();
-        }
-      })(0);
-    }
-  }
-
-document.addEventListener("DOMContentLoaded",()=>{
-    document.querySelectorAll("[data-d]").forEach(el=>el.style.setProperty("--d",el.dataset.d));
-    initFX(); initV4();
-    writeBrief(DEFAULT_BRIEF);
-    // Restore saved brief if present
-    try{ const saved=JSON.parse(localStorage.getItem("briefloop_brief")||"null"); if(saved) writeBrief(saved); }catch(e){}
-    $("fwKey").value=localStorage.getItem("briefloop_fw_key")||"";
-    $("fwModel").value=localStorage.getItem("briefloop_fw_model")||"auto";
-    $("generate").addEventListener("click",()=>generate($("useAI").checked,{burst:true}));
-    $("briefForm").addEventListener("submit",e=>{ e.preventDefault(); generate($("useAI").checked,{burst:true}); });
-    $("saveBrief").addEventListener("click",()=>{ localStorage.setItem("briefloop_brief",JSON.stringify(readBrief())); toast("Brief saved in this browser"); });
-    $("loadBrief").addEventListener("click",()=>{
-      try{ const saved=JSON.parse(localStorage.getItem("briefloop_brief")||"null");
-        if(saved){ writeBrief(saved); toast("Saved brief loaded"); } else toast("No saved brief yet"); }
-      catch(e){ toast("Saved brief could not be read"); }
-    });
-    $("demoBrief").addEventListener("click",()=>{ writeBrief(DEFAULT_BRIEF); setActivePreset("skincare"); toast("Demo brief restored"); generate(false,{silentToast:true}); });
-    function setActivePreset(name){
-      document.querySelectorAll("[data-preset]").forEach(b=>b.classList.toggle("is-active", b.dataset.preset===name));
-    }
-    document.querySelectorAll("[data-preset]").forEach(btn=>btn.addEventListener("click",()=>{
-      const preset=SAMPLE_PRESETS[btn.dataset.preset];
-      if(!preset) return;
-      writeBrief(preset); setActivePreset(btn.dataset.preset);
-      toast("Sample brief loaded — "+getBtnLabel(btn));
-      generate(false,{silentToast:true});
-    }));
-    $("saveSettings").addEventListener("click",()=>{
-      const key=$("fwKey").value.trim(), model=$("fwModel").value.trim();
-      if(key) localStorage.setItem("briefloop_fw_key",key); else localStorage.removeItem("briefloop_fw_key");
-      if(model) localStorage.setItem("briefloop_fw_model",model);
-      toast(key?"Fireworks settings saved locally":"Fireworks key cleared — local engine only");
-    });
-    $("exportCsv").addEventListener("click",()=>{
-      if(!current) return;
-      download("briefloop-shortlist.csv", toCSV(current.shortlist), "text/csv");
-      toast("CSV exported (demo data labelled in file)");
-    });
-    $("exportJson").addEventListener("click",()=>{
-      if(!current) return;
-      const payload=buildExportPayload(current);
-      download("briefloop-shortlist.json", JSON.stringify(payload,null,2), "application/json");
-      toast("JSON exported (demo data labelled in file)");
-    });
-    generate(false,{noScroll:true}); // instant demo on load
+  generateNow(announce);
+}
+function generateNow(announce){
+  state.brief = readForm();
+  const t0 = performance.now();
+  state.ranked = rankCreators(state.brief);
+  const alloc = allocate(state.ranked, state.brief.budget);
+  state.planIds = alloc.planIds; state.spent = alloc.spent;
+  state.ms = Math.max(0.1, performance.now() - t0);
+  state.stale = false; $("staleBanner").hidden = true;
+  $("verdictPanel").style.outline = "";
+  state.undo = null; $("undoBar").hidden = true;
+  renderAll();
+  if (announce) toast(`Shortlist ready — ${state.planIds.length} creators fit ${inr(state.brief.budget)}.`);
+}
+function planCreators(){ return state.ranked.filter(c=>state.planIds.includes(c.id)); }
+function renderVerdict(){
+  const _f = captureFocus();
+  const plan = planCreators(), b = state.brief;
+  const reach = plan.reduce((s,c)=>s+c.reach,0);
+  const top = state.ranked[0];
+  $("verdictLine").textContent = plan.length
+    ? `Verdict: ${plan.length} demo creators fit ${inr(b.budget)} — ${inr(state.spent)} committed, ${inr(b.budget-state.spent)} left. Top pick ${top.name} (${top.score}/100). Est. reach ${reach.toLocaleString("en-IN")} (±30%, demo estimate).`
+    : `Verdict: no demo creator fits ${inr(b.budget)} yet — raise the budget or widen platforms.`;
+  const bar = $("budgetBar");
+  bar.setAttribute("aria-label", `${inr(state.spent)} of ${inr(b.budget)} used, ${inr(Math.max(0,b.budget-state.spent))} left`);
+  bar.innerHTML = plan.map((c,i)=>{
+    const pct = b.budget ? Math.max(1.5, c.fee/b.budget*100) : 0;
+    return `<span class="budget-seg" data-w="${pct}" data-bg="${SEG_COLORS[i%6]}"></span>`;
+  }).join("") + `<span class="budget-seg budget-rest" data-w="${b.budget ? Math.max(0,(b.budget-state.spent)/b.budget*100) : 100}"></span>`;
+  bar.querySelectorAll(".budget-seg").forEach(seg=>{
+    seg.style.width = seg.dataset.w + "%";
+    if (seg.dataset.bg) seg.style.background = seg.dataset.bg;
   });
+  $("budgetLegend").innerHTML = plan.map((c,i)=>
+    `<li><span class="sw" data-bg="${SEG_COLORS[i%6]}"></span>${esc(c.name)} · ${inr(c.fee)} · ${b.budget ? Math.round(c.fee/b.budget*100) : 0}%</li>`).join("")
+    + `<li>Unspent · ${inr(Math.max(0,b.budget-state.spent))}</li>`;
+  $("budgetLegend").querySelectorAll(".sw").forEach(sw=>{ sw.style.background = sw.dataset.bg; });
+  $("totalCost").innerHTML =
+    `Total cost: <span id="spentNum">${inr(state.spent)}</span> indicative creator fees · platform fee assumption 0% in this demo · excludes taxes and production. Demo data.`;
+  $("ledger").innerHTML = `<div><dt>Budget</dt><dd>${inr(b.budget)}</dd></div><div><dt>Plan total</dt><dd>${inr(state.spent)}</dd></div><div class="remain"><dt>${b.budget-state.spent>=0?"Remaining":"Over by"}</dt><dd>${inr(Math.abs(b.budget-state.spent))}</dd></div>`;
+  Motion.countUp($("spentNum"), state.spent);
+  Motion.budgetBar();
+  $("tileMs").textContent = state.ms.toFixed(1) + "ms";
+  /* hero mini from same ranked object */
+  const top3 = state.ranked.slice(0,3);
+  $("miniVerdict").textContent = plan.length
+    ? `${plan.length} creators fit ${inr(b.budget)} · ${inr(state.spent)} committed`
+    : `Nothing fits ${inr(b.budget)} yet`;
+  $("miniList").innerHTML = top3.map(c=>`<li class="mini-item">
+    <span class="avatar ${avatarClass(c)}" aria-hidden="true">${initials(c.name)}</span>
+    <span class="who"><strong>#${c.rank} ${esc(c.name)}</strong><span>${esc(c.handle)} · ${inr(c.fee)} · ${esc(c.why[0])}</span></span>
+    <span class="score-pill">${c.score}</span></li>`).join("");
+  $("miniFoot").textContent = `Ranked in ${state.ms.toFixed(1)}ms on this device · fictional demo creators · reasons on every row below.`;
+  restoreFocus(_f);
+}
+function filterCounts(){
+  const r = state.ranked;
+  return { all:r.length, plan:state.planIds.length, pinned:state.pins.length,
+    Instagram:r.filter(c=>c.platforms.includes("Instagram")).length,
+    YouTube:r.filter(c=>c.platforms.includes("YouTube")).length,
+    LinkedIn:r.filter(c=>c.platforms.includes("LinkedIn")).length,
+    X:r.filter(c=>c.platforms.includes("X")).length };
+}
+function renderFilters(){
+  const _f = captureFocus();
+  const counts = filterCounts();
+  const defs = [["all","All"],["plan","In plan"],["pinned","Pinned"],
+    ["Instagram","Instagram"],["YouTube","YouTube"],["LinkedIn","LinkedIn"],["X","X"]];
+  $("filters").innerHTML = defs.map(([k,label],i)=>
+    `<button type="button" class="chip chip-btn" data-i="${i}" data-filter="${k}" aria-pressed="${state.filter===k}">${label} · ${counts[k]}</button>`).join("");
+  $("filters").querySelectorAll("[data-filter]").forEach(btn => btn.style.setProperty("--i", btn.dataset.i));
+  $("filters").querySelectorAll("[data-filter]").forEach(btn =>
+    btn.addEventListener("click", ()=>{ state.filter = btn.dataset.filter; renderFilters(); renderCards(); }));
+  $("pinCount").textContent = state.pins.length;
+  $("compareBtn").disabled = state.pins.length < 2;
+  restoreFocus(_f);
+}
+function visibleCreators(){
+  let list = state.ranked.slice();
+  if (state.filter==="plan") list = list.filter(c=>state.planIds.includes(c.id));
+  else if (state.filter==="pinned") list = list.filter(c=>state.pins.includes(c.id));
+  else if (state.filter!=="all") list = list.filter(c=>c.platforms.includes(state.filter));
+  if (state.sort==="fee") list.sort((a,b)=>a.fee-b.fee);
+  if (state.sort==="engagement") list.sort((a,b)=>b.eng-a.eng);
+  if (state.sort==="reach") list.sort((a,b)=>b.reach-a.reach);
+  return list.slice(0,8);
+}
+function draftFor(c){
+  if (Object.prototype.hasOwnProperty.call(state.drafts, c.id)) return state.drafts[c.id];
+  const b = state.brief;
+  return `Hi ${c.name.split(" ")[0]} — I loved your recent ${NICHE_LABEL[c.niches[0]].toLowerCase()} content. ` +
+    `We're launching ${b.brand || "our product"} for ${b.audience || "our audience"} and you'd be a strong fit ` +
+    `(${c.why.join(", ")}). Open to a paid collab on ${c.platforms[0]}? Happy to share the brief and timelines. ` +
+    `— Team ${b.brand || "BriefLoop"} (demo draft, fictional creator)`;
+}
+function renderCards(){
+  const _f = captureFocus();
+  const prevRects = Motion.capture();
+  const list = visibleCreators();
+  $("emptyState").hidden = list.length > 0;
+  $("cards").innerHTML = list.map(c=>{
+    const inPlan = state.planIds.includes(c.id);
+    const pinned = state.pins.includes(c.id);
+    const swap = inPlan ? swapCandidate(state.ranked, state.planIds, c.id, state.brief.budget) : null;
+    return `<article class="card${inPlan ? " in-plan" : " bench"}${pinned ? " pinned" : ""}${c.rank===1 ? " rank-one" : ""}" data-card-id="${c.id}">
+      <span class="rank-num" aria-label="Rank ${c.rank}">${String(c.rank).padStart(2,"0")}</span>
+      <div class="card-main">
+      <div class="card-top">
+        <span class="avatar ${avatarClass(c)}" aria-hidden="true">${initials(c.name)}</span>
+        <span class="who"><h3>${esc(c.name)}</h3><span class="handle">${esc(c.handle)} · ${esc(c.city)}</span></span>
+        <span class="score-cell"><span class="score-num">${c.score}<small>/100</small></span><span class="score-bar" role="img" aria-label="Score ${c.score} of 100"><span class="score-fill" data-w="${c.score}"></span></span></span>
+      </div>
+      <div class="meta"><span class="niche-chip ${NICHE_CLASS[c.niches[0]]}">${esc(NICHE_LABEL[c.niches[0]])}</span><span>${esc(c.platforms.join(" + "))}</span>
+        <span>${esc(c.lang)}</span>${inPlan ? '<span class="plan-badge">✓ In plan</span>' : '<span class="bench-badge">Bench</span>'}${pinned ? '<span class="pin-badge">Pinned</span>' : ""}</div>
+      <ul class="reasons">${c.why.map(w=>`<li>${esc(w)}</li>`).join("")}<li>${esc(c.whyNot)}</li></ul>
+      <div class="card-nums"><span>Fee <strong>${inr(c.fee)}</strong>${state.brief.budget ? ` (${Math.round(c.fee/state.brief.budget*100)}% of budget)` : ""}</span>
+        <span>Engagement <strong>${c.eng}%</strong></span><span>Reach <strong>${c.reach.toLocaleString("en-IN")}</strong></span></div>
+      <div class="card-actions">
+        <button class="btn btn-soft" type="button" data-act="detail" data-id="${c.id}">Why this rank</button>
+        <button class="btn btn-soft" type="button" data-act="pin" data-id="${c.id}" aria-pressed="${pinned}">${pinned ? "Pinned" : "Pin"}</button>
+        ${inPlan ? `<button class="btn btn-soft" type="button" data-act="swap" data-id="${c.id}" ${swap.candidate ? "" : "disabled"} title="${swap.reason ? esc(swap.reason) : "Swap for a feasibility-ranked replacement"}">Swap</button>` : ""}
+        <button class="btn btn-ghost" type="button" data-act="draft" data-id="${c.id}">Outreach draft</button>
+      </div>
+      ${inPlan && !swap.candidate ? `<p class="handle">${esc(swap.reason)}</p>` : ""}
+      </div>
+    </article>`;
+  }).join("");
+  $("cards").querySelectorAll("[data-act]").forEach(btn =>
+    btn.addEventListener("click", ()=>cardAction(btn.dataset.act, btn.dataset.id)));
+  $("cards").querySelectorAll(".score-fill").forEach(el=>{ el.style.transform = "scaleX(" + (Number(el.dataset.w)/100) + ")"; });
+  Motion.afterCards(prevRects);
+  restoreFocus(_f);
+}
+function cardAction(act, id){
+  if (act==="detail" || act==="draft") openDrawer(id, act==="draft");
+  if (act==="pin"){
+    if (state.pins.includes(id)) state.pins = state.pins.filter(p=>p!==id);
+    else if (state.pins.length >= 3){ toast("Compare holds max 3 creators — unpin one first."); return; }
+    else state.pins.push(id);
+    renderFilters(); renderCards();
+    const pc=document.querySelector(`[data-card-id="${id}"]`); if(pc && Motion.ok()) pc.animate([{transform:"scale(1)"},{transform:"scale(1.012)"},{transform:"scale(1)"}],{duration:340,easing:"cubic-bezier(.34,1.56,.64,1)"});
+  }
+  if (act==="swap") doSwap(id);
+}
+function doSwap(outId){
+  const res = swapCandidate(state.ranked, state.planIds, outId, state.brief.budget);
+  if (!res.candidate){ toast(res.reason); return; }
+  state.undo = { planIds:[...state.planIds], spent:state.spent };
+  state.planIds = state.planIds.map(id => id===outId ? res.candidate.id : id);
+  state.spent = planCreators().reduce((s,c)=>s+c.fee,0);
+  const out = state.ranked.find(c=>c.id===outId);
+  $("undoText").textContent = `Swapped ${out.name} → ${res.candidate.name} (${inr(res.candidate.fee)}). Plan now ${inr(state.spent)} of ${inr(state.brief.budget)}.`;
+  $("undoBar").hidden = false;
+  renderVerdict(); renderFilters(); renderCards();
+  const sc=document.querySelector(`[data-card-id="${res.candidate.id}"]`); if(sc) sc.classList.add("swap-flash");
+  toast("Swap applied — undo stays available above the shortlist.");
+}
+function openDrawer(id, focusDraft){
+  const _f = captureFocus();
+  const c = state.ranked.find(x=>x.id===id); if (!c) return;
+  const above = state.ranked.find(x=>x.rank === c.rank - 1);
+  const inPlan = state.planIds.includes(id);
+  const labels = { niche:"Niche fit", audience:"Audience match", engagement:"Engagement",
+    budget:"Budget efficiency", platform:"Platform fit" };
+  const whyNotHigher = c.rank === 1
+    ? "Rank 1 — nobody is above. The runner-up gap is shown on their row."
+    : `Below ${above.name} (#${above.rank}, ${above.score}/100) mainly on ` +
+      Object.keys(WEIGHTS).sort((a,b)=>(above.signals[b]-c.signals[b])-(above.signals[a]-c.signals[a]))[0] +
+      ` (${c.signals[Object.keys(WEIGHTS).sort((a,b)=>(above.signals[b]-c.signals[b])-(above.signals[a]-c.signals[a]))[0]]} vs ${above.signals[Object.keys(WEIGHTS).sort((a,b)=>(above.signals[b]-c.signals[b])-(above.signals[a]-c.signals[a]))[0]]}).`;
+  const whyNotPlan = inPlan ? "In the budget-fitted plan."
+    : c.score < SCORE_FLOOR ? `Score ${c.score} is under the ${SCORE_FLOOR} floor.`
+    : `Fee ${inr(c.fee)} did not fit the remaining budget when the plan was fitted, or the ${PLAN_CAP}-creator cap was reached.`;
+  $("drawerInner").innerHTML = `
+    <div class="drawer-head">
+      <span class="avatar ${avatarClass(c)}" aria-hidden="true">${initials(c.name)}</span>
+      <span class="who"><h3 id="drawerName">#${c.rank} ${esc(c.name)} <span class="demo-badge">Demo creator</span></h3>
+      <span class="handle">${esc(c.handle)} · ${esc(c.city)} · ${esc(c.lang)} · ${c.followers.toLocaleString("en-IN")} followers (demo)</span></span>
+      <button class="btn btn-ghost" type="button" id="drawerClose" aria-label="Close details">Close</button>
+    </div>
+    <h4>Score ${c.score}/100 — signal breakdown</h4>
+    ${Object.keys(WEIGHTS).map(k=>`<div class="signal-row"><span>${labels[k]} (${WEIGHTS[k]})</span>
+      <span class="signal-bar"><span class="signal-fill" data-w="${c.signals[k]}"></span></span>
+      <strong>${c.signals[k]}</strong></div>`).join("")}
+    <h4>Why this rank</h4><ul class="reasons">${c.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>
+    <h4>Why not higher</h4><p>${esc(whyNotHigher)} ${esc(c.whyNot)}.</p>
+    <h4>Plan status</h4><p>${esc(whyNotPlan)} Fee ${inr(c.fee)} · engagement ${c.eng}% · est. reach ${c.reach.toLocaleString("en-IN")} (demo).</p>
+    <h4>Outreach draft (editable)</h4>
+    <label class="sr" for="draftText">Outreach draft for ${esc(c.name)}</label>
+    <textarea id="draftText">${esc(draftFor(c))}</textarea>
+    <div class="drawer-actions">
+      <button class="btn btn-primary" type="button" id="copyDraft"><span aria-hidden="true">📋</span> Copy draft</button>
+      <button class="btn btn-soft" type="button" id="saveDraft"><span aria-hidden="true">💾</span> Save edits</button>
+      <button class="btn btn-ghost" type="button" id="drawerPin">${state.pins.includes(id) ? "Unpin" : "Pin to compare"}</button>
+    </div>`;
+  $("drawerInner").querySelectorAll(".signal-fill").forEach(f=>{ f.style.display="block";
+    f.style.transform = "scaleX(0)"; requestAnimationFrame(()=>{ f.style.transform = `scaleX(${Number(f.dataset.w)/100})`; }); });
+  const dlg = $("drawer");
+  if (!dlg.open){ dlg.showModal(); Motion.drawerIn(dlg, document.querySelector(`[data-card-id="${id}"]`)); }
+  $("drawerClose").addEventListener("click", ()=>dlg.close());
+  $("saveDraft").addEventListener("click", ()=>{
+    state.drafts[id] = $("draftText").value; toast("Draft edits saved for " + c.name + ".");
+  });
+  $("copyDraft").addEventListener("click", async ()=>{
+    state.drafts[id] = $("draftText").value;
+    try{ await navigator.clipboard.writeText($("draftText").value); toast("Draft copied."); }
+    catch(e){ $("draftText").select(); toast("Copy blocked by browser — draft selected, press Ctrl+C."); }
+  });
+  $("drawerPin").addEventListener("click", ()=>{ cardAction("pin", id); openDrawer(id, false); });
+  /* live-autosave: re-renders (pin/filter/re-rank) must never lose edits */
+  $("draftText").addEventListener("input", e=>{ state.drafts[id] = e.target.value; });
+  if (_f && _f.sel === "#draftText") restoreFocus(_f);
+  else if (focusDraft) $("draftText").focus();
+  else if (_f && _f.sel === "#drawerPin") restoreFocus(_f);
+  else $("drawerClose").focus();
+}
+function renderCompare(){
+  const pinned = state.pins.map(id=>state.ranked.find(c=>c.id===id)).filter(Boolean);
+  if (pinned.length < 2){ toast("Pin at least 2 creators to compare."); return; }
+  const rows = [["Rank",c=>"#"+c.rank],["Score",c=>c.score+"/100"],["Fee",c=>inr(c.fee)],
+    ["In plan",c=>state.planIds.includes(c.id)?"Yes":"No"],["Niche",c=>NICHE_LABEL[c.niches[0]]],
+    ["Platforms",c=>c.platforms.join(" + ")],["Engagement",c=>c.eng+"%"],
+    ["Est. reach (demo)",c=>c.reach.toLocaleString("en-IN")],
+    ["Niche fit",c=>c.signals.niche],["Audience",c=>c.signals.audience],
+    ["Engagement signal",c=>c.signals.engagement],["Budget efficiency",c=>c.signals.budget],
+    ["Platform fit",c=>c.signals.platform],["Top reason",c=>c.why[0]]];
+  $("compareTable").innerHTML =
+    `<tr><th scope="col">Metric</th>${pinned.map(c=>`<th scope="col">${esc(c.name)}<br><span class="handle">${esc(c.handle)}</span></th>`).join("")}</tr>` +
+    rows.map(([label,fn])=>`<tr><th scope="row">${label}</th>${pinned.map(c=>`<td>${esc(String(fn(c)))}</td>`).join("")}</tr>`).join("");
+  $("comparePanel").hidden = false;
+  $("comparePanel").scrollIntoView({ behavior:"smooth", block:"start" });
+}
+function exportData(){
+  return { demoData:true, note:"Fictional demo creators; fees and reach are demo figures.",
+    brief:state.brief, spent:state.spent, budget:state.brief.budget,
+    creators:state.ranked.map(c=>({ rank:c.rank, name:c.name, handle:c.handle, score:c.score,
+      signals:c.signals, fee:c.fee, inPlan:state.planIds.includes(c.id),
+      pinned:state.pins.includes(c.id), why:c.why })) };
+}
+function download(name, text, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+function exportCsv(){
+  const head = "rank,name,handle,score,fee_inr,in_plan,pinned,why,demo_data";
+  const lines = state.ranked.map(c=>[c.rank, `"${c.name}"`, c.handle, c.score, c.fee,
+    state.planIds.includes(c.id), state.pins.includes(c.id), `"${c.why.join("; ")}"`, "fictional"].join(","));
+  download("briefloop-shortlist.csv", head + "\n" + lines.join("\n"), "text/csv");
+  toast("CSV exported — demo flag included.");
+}
+function exportJson(){
+  download("briefloop-shortlist.json", JSON.stringify(exportData(), null, 2), "application/json");
+  toast("JSON exported — demo flag included.");
+}
+function renderAll(){ renderChips(); renderVerdict(); renderFilters(); renderCards(); }
+
+/* events */
+$("briefForm").addEventListener("submit", e=>{ e.preventDefault(); generate(true);
+  $("results").scrollIntoView({ behavior:"smooth" }); });
+["fBrand","fNiche","fAudience","fBudget"].forEach(id =>
+  $(id).addEventListener("input", ()=>{ state.brief = readForm(); renderChips(); markStale(); }));
+document.querySelectorAll('input[name="platform"]').forEach(i =>
+  i.addEventListener("change", ()=>{ state.brief = readForm(); renderChips(); markStale(); }));
+$("staleRegen").addEventListener("click", ()=>generate(true));
+$("promptForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const text = $("promptInput").value.trim();
+  if (!text){ toast("Type a one-line brief first — try a sample below."); return; }
+  const p = parsePrompt(text);
+  if (!p.parsedAny){ toast("Couldn't parse that — add a niche, budget like ₹3 lakh, or a platform."); return; }
+  const b = { ...readForm() };
+  if (p.niche) b.niche = p.niche;
+  if (p.budget) b.budget = p.budget;
+  if (p.platforms.length) b.platforms = p.platforms;
+  if (p.audience) b.audience = p.audience.charAt(0).toUpperCase() + p.audience.slice(1);
+  writeForm(b); generate(true);
+  $("results").scrollIntoView({ behavior:"smooth" });
+});
+document.querySelectorAll("[data-preset]").forEach(btn =>
+  btn.addEventListener("click", ()=>{
+    writeForm(PRESETS[btn.dataset.preset]); generate(true);
+    $("results").scrollIntoView({ behavior:"smooth" });
+  }));
+$("sortSel").addEventListener("change", e=>{ state.sort = e.target.value; renderCards(); });
+$("clearFilter").addEventListener("click", ()=>{ state.filter="all"; renderFilters(); renderCards(); });
+$("exportCsv").addEventListener("click", exportCsv);
+$("exportJson").addEventListener("click", exportJson);
+$("mobileExport").addEventListener("click", exportCsv);
+$("compareBtn").addEventListener("click", renderCompare);
+$("compareClose").addEventListener("click", ()=>{ $("comparePanel").hidden = true; });
+$("undoBtn").addEventListener("click", ()=>{
+  if (!state.undo) return;
+  state.planIds = state.undo.planIds; state.spent = state.undo.spent;
+  state.undo = null; $("undoBar").hidden = true;
+  renderVerdict(); renderFilters(); renderCards(); toast("Swap undone — original plan restored.");
+});
+$("undoDismiss").addEventListener("click", ()=>{ state.undo = null; $("undoBar").hidden = true; });
+$("saveBtn").addEventListener("click", ()=>{
+  const payload = { brief:readForm(), pins:state.pins, drafts:state.drafts };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  toast("Brief saved on this device.");
+});
+$("loadBtn").addEventListener("click", ()=>{
+  const restored = validateState(localStorage.getItem(STORAGE_KEY));
+  if (!restored){ toast("No valid saved brief found on this device."); return; }
+  state.pins = restored.pins; state.drafts = restored.drafts;
+  writeForm(restored.brief); generate(true); toast("Saved brief loaded.");
+});
+
+/* command palette */
+const COMMANDS = [
+  ["Generate shortlist", ()=>generate(true)],
+  ["Export CSV", exportCsv], ["Export JSON", exportJson],
+  ["Preset: skincare ₹3L", ()=>{ writeForm(PRESETS.skincare); generate(true); }],
+  ["Preset: fitness ₹2.5L", ()=>{ writeForm(PRESETS.fitness); generate(true); }],
+  ["Preset: food ₹1.8L", ()=>{ writeForm(PRESETS.food); generate(true); }],
+  ["Compare pinned", renderCompare],
+  ["Go to brief", ()=>$("workspace").scrollIntoView({ behavior:"smooth" })],
+  ["Go to shortlist", ()=>$("results").scrollIntoView({ behavior:"smooth" })]
+];
+function renderPalette(filter){
+  const items = COMMANDS.filter(([label])=>label.toLowerCase().includes((filter||"").toLowerCase()));
+  $("paletteList").innerHTML = items.map(([label],i)=>
+    `<li><button type="button" data-cmd="${esc(label)}" class="${i===0 ? "active" : ""}">${esc(label)}</button></li>`).join("")
+    || `<li><button type="button" disabled>No matching command</button></li>`;
+  $("paletteList").querySelectorAll("[data-cmd]").forEach(btn =>
+    btn.addEventListener("click", ()=>{
+      const cmd = COMMANDS.find(([l])=>l===btn.dataset.cmd);
+      $("palette").close(); if (cmd) cmd[1]();
+    }));
+}
+function openPalette(){
+  renderPalette(""); $("paletteInput").value = "";
+  if (!$("palette").open) $("palette").showModal();
+  $("paletteInput").focus();
+}
+$("cmdkBtn").addEventListener("click", openPalette);
+$("paletteInput").addEventListener("input", e=>renderPalette(e.target.value));
+$("paletteInput").addEventListener("keydown", e=>{
+  if (e.key === "Enter"){ const first = $("paletteList").querySelector("[data-cmd]"); if (first) first.click(); }
+});
+document.addEventListener("keydown", e=>{
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"){
+    if (typing && document.activeElement.id !== "paletteInput") return;
+    e.preventDefault(); openPalette();
+  }
+});
+
+
+/* ---------- motion system (vanilla spring/FLIP, Framer-style) ---------- */
+const Motion = (() => {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const fine = window.matchMedia("(pointer: fine)");
+  let motionOn = localStorage.getItem("briefloop_sorting_motion") !== "off";
+  const ok = () => !reduced.matches && motionOn;
+  const EASE = "cubic-bezier(.16,1,.3,1)";
+  /* Nexus §2.1: true damped-harmonic spring solver, fixed 1/120s substep.
+     Framer Motion equivalents: {type:'spring',stiffness,damping,mass:1}. */
+  const SPRINGS = { pop:{stiffness:420,damping:26}, settle:{stiffness:380,damping:34},
+    glide:{stiffness:300,damping:30}, sheet:{stiffness:320,damping:32},
+    gentle:{stiffness:220,damping:26} };
+  function spring(o){
+    const cfg = SPRINGS[o.name] || SPRINGS.glide, mass = o.mass || 1;
+    let x = o.from, v = o.velocity || 0, raf = null, last = null, cancelled = false;
+    const t0 = performance.now() + (o.delay || 0);
+    function frame(now){
+      if (cancelled) return;
+      if (now < t0){ raf = requestAnimationFrame(frame); return; }
+      if (last === null) last = now;
+      let dt = Math.min(.05, (now-last)/1000); last = now;
+      const h = 1/120;
+      while (dt > 0){ const step = Math.min(h, dt);
+        const f = -cfg.stiffness*(x-o.to) - cfg.damping*v;
+        v += (f/mass)*step; x += v*step; dt -= step; }
+      if (Math.abs(v) < .02 && Math.abs(o.to-x) < .5){ o.onUpdate(o.to); if (o.onDone) o.onDone(); return; }
+      o.onUpdate(x); raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+    return { cancel(){ cancelled = true; cancelAnimationFrame(raf); } };
+  }
+  let lastSpent = 0;
+
+  function capture(){
+    const map = new Map();
+    if (!ok()) return map;
+    document.querySelectorAll("[data-card-id]").forEach(el =>
+      map.set(el.dataset.cardId, el.getBoundingClientRect()));
+    return map;
+  }
+  function afterCards(prev){
+    const cards = [...document.querySelectorAll("[data-card-id]")];
+    // score rings
+    document.querySelectorAll(".ring-fg").forEach(ring => {
+      const C = 2 * Math.PI * 18, score = Number(ring.dataset.score || 0);
+      ring.style.strokeDasharray = String(C);
+      ring.style.strokeDashoffset = String(ok() ? C : C * (1 - score/100));
+      requestAnimationFrame(()=>{ ring.style.strokeDashoffset = String(C * (1 - score/100)); });
+    });
+    if (!ok()) return;
+    cards.forEach((el, i) => {
+      const before = prev.get(el.dataset.cardId);
+      if (before){
+        const now = el.getBoundingClientRect();
+        const dx = before.left - now.left, dy = before.top - now.top;
+        if (dx || dy){ el.style.willChange = "transform";
+          spring({ name:"glide", from:1, to:0, delay:Math.min(i,6)*18,
+            onUpdate:t=>{ el.style.transform = `translate3d(${(dx*t).toFixed(2)}px,${(dy*t).toFixed(2)}px,0)`; },
+            onDone:()=>{ el.style.transform = ""; el.style.willChange = ""; } }); }
+      } else {
+        el.animate(
+          [{ opacity:0, transform:"translateY(18px) scale(.97)" },
+           { opacity:1, transform:"translateY(0) scale(1)" }],
+          { duration:480, delay:Math.min(i,6)*60, easing:EASE, fill:"backwards" });
+      }
+      attachTilt(el);
+    });
+  }
+  function attachTilt(el){
+    if (!fine.matches || el.dataset.tilt) return;
+    el.dataset.tilt = "1";
+    el.addEventListener("pointermove", e => {
+      if (!ok()) return;
+      const r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left)/r.width, y = (e.clientY - r.top)/r.height;
+      el.style.setProperty("--gx", (x*100)+"%");
+      el.style.setProperty("--gy", (y*100)+"%");
+      el.style.transform = `perspective(900px) rotateX(${((.5-y)*6).toFixed(2)}deg) rotateY(${((x-.5)*6).toFixed(2)}deg) translateY(-3px)`;
+    });
+    el.addEventListener("pointerleave", ()=>{
+      if (!ok()){ el.style.transform = ""; return; }
+      const m = /rotateX\(([\-\d.]+)deg\) rotateY\(([\-\d.]+)deg\)/.exec(el.style.transform);
+      if (!m){ el.style.transform = ""; return; }
+      const rx = Number(m[1]), ry = Number(m[2]);
+      spring({ name:"settle", from:1, to:0, onUpdate:t=>{
+        el.style.transform = `perspective(900px) rotateX(${(rx*t).toFixed(2)}deg) rotateY(${(ry*t).toFixed(2)}deg) translateY(${(-3*t).toFixed(2)}px)`; },
+        onDone:()=>{ el.style.transform = ""; } }); });
+  }
+  function countUp(el, target){
+    if (!el) return;
+    if (!ok()){ el.textContent = inr(target); lastSpent = target; return; }
+    const from = lastSpent, t0 = performance.now(), dur = 900;
+    const bez = p => { let lo=0, hi=1, u=p;
+      for (let n=0;n<6;n++){ const x=3*(1-u)*(1-u)*u*.16+3*(1-u)*u*u*.3+u*u*u;
+        if (x<p) lo=u; else hi=u; u=(lo+hi)/2; }
+      return 3*(1-u)*(1-u)*u*1+u*u*u; };
+    (function frame(t){
+      const p = Math.min(1, (t-t0)/dur), eased = bez(p);
+      el.textContent = inr(from + (target-from)*eased);
+      if (p < 1) requestAnimationFrame(frame); else { lastSpent = target; el.animate([{color:"#FFB020"},{color:"#FFFFFF"}],{duration:520,easing:"ease-out"}); }
+    })(t0);
+  }
+  function budgetBar(){
+    if (!ok()) return;
+    document.querySelectorAll(".budget-seg").forEach((seg,i)=>{
+      seg.animate([{ transform:"scaleX(0)" }, { transform:"scaleX(1)" }],
+        { duration:760, delay:i*40, easing:"cubic-bezier(.65,0,.35,1)", fill:"backwards" });
+    });
+  }
+  function magnetic(){
+    if (!fine.matches) return;
+    document.querySelectorAll(".btn-primary").forEach(btn=>{
+      if (btn.dataset.mag) return; btn.dataset.mag = "1";
+      btn.addEventListener("pointermove", e=>{
+        if (!ok()) return;
+        const r = btn.getBoundingClientRect();
+        const dx = Math.max(-6, Math.min(6, (e.clientX - (r.left + r.width/2)) * .25));
+        const dy = Math.max(-6, Math.min(6, (e.clientY - (r.top + r.height/2)) * .25));
+        btn.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`;
+      });
+      btn.addEventListener("pointerleave", ()=>{
+        const m = /translate\(([\-\d.]+)px,([\-\d.]+)px\)/.exec(btn.style.transform);
+        if (!m || !ok()){ btn.style.transform = ""; return; }
+        const dx = Number(m[1]), dy = Number(m[2]);
+        spring({ name:"pop", from:1, to:0, onUpdate:t=>{
+          btn.style.transform = `translate(${(dx*t).toFixed(2)}px,${(dy*t).toFixed(2)}px)`; },
+          onDone:()=>{ btn.style.transform = ""; } }); });
+    });
+  }
+  function cursor(){
+    if (!fine.matches || !ok()) return;
+    document.body.classList.add("has-cursor");
+    const dot = $("cursorDot"), ring = $("cursorRing");
+    let mx = -100, my = -100, rx = -100, ry = -100, raf = null;
+    function loop(){
+      rx += (mx-rx)*.16; ry += (my-ry)*.16;
+      dot.style.transform = `translate(${mx}px,${my}px)`;
+      ring.style.transform = `translate(${rx}px,${ry}px) scale(${ring.dataset.big ? 1.9 : 1})`;
+      raf = requestAnimationFrame(loop);
+    }
+    document.addEventListener("pointermove", e=>{
+      mx = e.clientX; my = e.clientY;
+      const field = e.target.closest("input,textarea,select");
+      ring.style.opacity = field ? "0" : ".75";
+      const verb = e.target.closest("[data-act='swap']") ? "Swap"
+        : e.target.closest("[data-act='pin']") ? "Pin"
+        : e.target.closest("[data-act='draft']") ? "Draft"
+        : e.target.closest(".card") ? "Open" : "";
+      ring.dataset.big = verb || e.target.closest("a,button") ? "1" : "";
+      const v = document.getElementById("cursorVerb"); if (v) v.textContent = verb;
+      if (!raf) loop();
+    }, { passive:true });
+    document.addEventListener("pointerleave", ()=>{ cancelAnimationFrame(raf); raf = null; });
+  }
+  function reveals(){
+    const els = document.querySelectorAll(".panel,.tile,.hero-product,.proof h2,footer.footer > p");
+    if (!ok() || !("IntersectionObserver" in window)) return;
+    els.forEach((el,i)=>{ el.style.setProperty("--i", String(i % 8));
+      if (el.getBoundingClientRect().top > window.innerHeight * .92) el.classList.add("reveal"); });
+    const io = new IntersectionObserver(entries=>{
+      entries.forEach(en=>{ if (en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); } });
+    }, { threshold:.2, rootMargin:"0px 0px -10% 0px" });
+    els.forEach(el=>io.observe(el));
+    // pause marquee + hero float off-screen
+    const track = $("marqueeTrack");
+    if (track){
+      const mio = new IntersectionObserver(en=>{
+        track.style.animationPlayState = en[0].isIntersecting ? "running" : "paused";
+      });
+      mio.observe(track);
+    }
+  }
+  function canvas(){
+    const cv = document.getElementById("heroCanvas"); if (!cv || !ok()) return;
+    const ctx = cv.getContext("2d"); const DPR = Math.min(1.5, window.devicePixelRatio || 1);
+    let W, H, raf = null, running = true, t0 = performance.now();
+    const rows = Array.from({length:9},(_,i)=>({ y:.14+i*.09, w:.18+((i*37)%50)/100, s:.5+((i*13)%40)/60 }));
+    function size(){ const b = cv.parentElement.getBoundingClientRect();
+      W = b.width; H = b.height; cv.width = W*DPR; cv.height = H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+    function frame(now){
+      if (!running || !ok()){ raf = null; if (!ok()) ctx.clearRect(0,0,W,H); return; }
+      const t = (now - t0)/1000;
+      ctx.clearRect(0,0,W,H);
+      ctx.strokeStyle = "rgba(34,39,214,.12)"; ctx.lineWidth = 1;
+      for (let x=0;x<W;x+=44){ ctx.beginPath(); ctx.moveTo(x+.5,0); ctx.lineTo(x+.5,H); ctx.stroke(); }
+      for (let y=0;y<H;y+=44){ ctx.beginPath(); ctx.moveTo(0,y+.5); ctx.lineTo(W,y+.5); ctx.stroke(); }
+      rows.forEach((r,i)=>{
+        const phase = (Math.sin(t*r.s + i*1.7)+1)/2;
+        const x = W*.58 + phase*W*.10, y = H*r.y, w = W*r.w;
+        ctx.fillStyle = ["rgba(34,39,214,.9)","rgba(255,176,32,.9)","rgba(20,184,166,.85)","rgba(255,90,60,.8)","rgba(124,58,237,.75)"][i%5];
+        ctx.fillRect(x, y, w, 3);
+        ctx.fillRect(x-14, y-3, 8, 9);
+      });
+      raf = requestAnimationFrame(frame);
+    }
+    size(); window.addEventListener("resize", size);
+    new IntersectionObserver(en=>{ running = en[0].isIntersecting && !document.hidden;
+      if (running && !raf) raf = requestAnimationFrame(frame); }).observe(cv);
+    document.addEventListener("visibilitychange", ()=>{ running = !document.hidden; if (running && !raf) raf = requestAnimationFrame(frame); });
+    raf = requestAnimationFrame(frame);
+  }
+  function toggles(){
+    const mt = document.getElementById("motionToggle");
+    if (mt){ mt.checked = motionOn; document.body.classList.toggle("motion-off", !motionOn);
+      mt.addEventListener("change", ()=>{ motionOn = mt.checked;
+        localStorage.setItem("briefloop_sorting_motion", motionOn ? "on" : "off");
+        document.body.classList.toggle("motion-off", !motionOn);
+        toast(motionOn ? "Motion on." : "Motion off — instant state changes."); }); }
+    const st = document.getElementById("shortcutsToggle");
+    if (st){ st.checked = localStorage.getItem("briefloop_sorting_shortcuts") !== "off";
+      st.addEventListener("change", ()=>localStorage.setItem("briefloop_sorting_shortcuts", st.checked ? "on" : "off")); }
+  }
+  function keyboard(){
+    let idx = -1;
+    document.addEventListener("keydown", e=>{
+      if (localStorage.getItem("briefloop_sorting_shortcuts") === "off") return;
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = document.activeElement;
+      if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+      const cards = [...document.querySelectorAll("[data-card-id]")];
+      if (!cards.length) return;
+      if (e.key === "j" || e.key === "k"){
+        idx = e.key === "j" ? Math.min(cards.length-1, idx+1) : Math.max(0, idx-1);
+        cards.forEach((c,i)=>c.classList.toggle("kfocus", i===idx));
+        cards[idx].scrollIntoView({ block:"nearest", behavior: ok() ? "smooth" : "auto" });
+      }
+      if (e.key === "p" && idx >= 0) cardAction("pin", cards[idx].dataset.cardId);
+      if (e.key === "Enter" && idx >= 0 && t === document.body) openDrawer(cards[idx].dataset.cardId, false);
+    });
+  }
+  function drawerDrag(){
+    const dlg = document.getElementById("drawer"); let startY = null, startT = 0, dy = 0;
+    dlg.addEventListener("pointerdown", e=>{
+      if (!e.target.closest(".drawer-head")) return;
+      startY = e.clientY; startT = performance.now(); dy = 0;
+      dlg.setPointerCapture(e.pointerId);
+    });
+    dlg.addEventListener("pointermove", e=>{
+      if (startY === null) return;
+      const raw = e.clientY - startY;
+      dy = raw < 0 ? raw * .45 : raw;               // rubber-band past top
+      dlg.style.transform = `translateY(${dy}px)`;
+    });
+    dlg.addEventListener("pointerup", ()=>{
+      if (startY === null) return;
+      const v = dy / Math.max(1, performance.now()-startT) * 1000; // px/s
+      const from = dy; startY = null;
+      if (!ok()){ dlg.style.transform = ""; if (dy > dlg.offsetHeight*.3 || v > 500) dlg.close(); return; }
+      if (dy > dlg.offsetHeight * .3 || v > 500){
+        spring({ name:"sheet", from, to:dlg.offsetHeight, velocity:v,
+          onUpdate:y=>{ dlg.style.transform = `translateY(${y.toFixed(1)}px)`; },
+          onDone:()=>{ dlg.style.transform = ""; dlg.close(); } });
+      } else {
+        spring({ name:"sheet", from, to:0, velocity:v,
+          onUpdate:y=>{ dlg.style.transform = `translateY(${y.toFixed(1)}px)`; },
+          onDone:()=>{ dlg.style.transform = ""; } });
+      }
+    });
+  }
+  function drawerIn(dlg, originEl){
+    if (!ok()) return;
+    if (originEl){ const r=originEl.getBoundingClientRect();
+      dlg.style.transformOrigin = `${Math.round(r.left+r.width/2)}px ${Math.round(r.top)}px`; }
+    dlg.style.opacity = "0";
+    spring({ name:"sheet", from:34, to:0, onUpdate:y=>{
+      dlg.style.transform = `translateY(${y.toFixed(2)}px) scale(${(0.97+0.03*(1-y/34)).toFixed(4)})`;
+      dlg.style.opacity = String(Math.min(1, 1 - y/34)); },
+      onDone:()=>{ dlg.style.transform = ""; dlg.style.opacity = ""; } });
+    dlg.querySelectorAll(".drawer-body > *").forEach((el,i)=>{
+      el.animate([{ opacity:0, transform:"translateY(10px)" }, { opacity:1, transform:"translateY(0)" }],
+        { duration:300, delay:120 + i*40, easing:"cubic-bezier(.22,1,.36,1)", fill:"backwards" }); });
+  }
+  function skeleton(){
+    const grid = $("cards"); if (!grid || !ok()) return;
+    grid.setAttribute("aria-busy","true");
+    grid.innerHTML = Array.from({length:4},()=>'<div class="skel" aria-hidden="true"><span class="skel-line w60"></span><span class="skel-line w90"></span><span class="skel-line w40"></span></div>').join("");
+    setTimeout(()=>grid.removeAttribute("aria-busy"), 460);
+  }
+  function scrollScrub(){
+    if (!ok()) return;
+    const hero=document.querySelector(".hero"), prod=document.querySelector(".hero-product"),
+      copy=document.querySelector(".hero-copy"); if(!hero||!prod||!copy) return;
+    let ticking=false;
+    function apply(){ ticking=false; if(!ok()) return;
+      const r=hero.getBoundingClientRect(), vh=window.innerHeight||1;
+      const p=Math.max(0,Math.min(1,-r.top/Math.max(1,r.height)));
+      prod.style.transform=`translate3d(0,${(p*-26).toFixed(1)}px,0) rotate(${(p*-1.1).toFixed(2)}deg)`;
+      copy.style.transform=`translate3d(0,${(p*16).toFixed(1)}px,0)`;
+      copy.style.opacity=String(1-p*.35);
+    }
+    window.addEventListener("scroll",()=>{ if(!ticking){ticking=true;requestAnimationFrame(apply);} },{passive:true});
+    apply();
+  }
+  function init(){ magnetic(); cursor(); reveals(); toggles(); keyboard(); drawerDrag(); scrollScrub();
+    const t = $("toast");
+    if (t){ t.addEventListener("pointerenter", ()=>toastPause(true));
+      t.addEventListener("pointerleave", ()=>toastPause(false));
+      t.addEventListener("focusin", ()=>toastPause(true));
+      t.addEventListener("focusout", ()=>toastPause(false)); }
+    if ("requestIdleCallback" in window) requestIdleCallback(canvas); else setTimeout(canvas, 300); }
+  return { capture, afterCards, countUp, budgetBar, init, ok, spring, SPRINGS, drawerIn, skeleton };
+})();
+
+/* init */
+writeForm(state.brief);
+generate(false);
+Motion.init();
+window.__briefloopMotion = Motion;
 }

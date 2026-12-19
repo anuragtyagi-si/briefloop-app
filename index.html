@@ -1,327 +1,233 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.fireworks.ai; base-uri 'self'; form-action 'self'">
-<link rel="canonical" href="https://anuragtyagi-si.github.io/briefloop-v5/">
-<meta property="og:title" content="BriefLoop by infloops.studio — Brief in. Shortlist out.">
-<meta property="og:description" content="A new module for infloop that turns a brand campaign brief into a ranked, explainable creator shortlist in milliseconds. Built for the Fireworks Ultra-fast Buildathon.">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://anuragtyagi-si.github.io/briefloop-v5/">
-<meta name="twitter:card" content="summary">
-<meta name="description" content="BriefLoop by infloops.studio — a new module for infloop that turns a brand campaign brief into a ranked, explainable creator shortlist in milliseconds. Built for the Fireworks Ultra-fast Buildathon.">
-<meta name="theme-color" content="#070908">
-<title>BriefLoop by infloops.studio — Brief in. Shortlist out.</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 50c-8-14-30-14-30 0s22 14 30 0c8-14 30-14 30 0s-22 14-30 0' fill='none' stroke='%23c9a96e' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=5">
+<title>BriefLoop — Brief in. Shortlist out.</title>
+<meta name="description" content="Turn one brand brief into a ranked, explainable creator shortlist that fits your budget. Demo build with fictional creators, labelled.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<a class="skip" href="#workspace">Skip to brief workspace</a>
-
-<div class="preloader" id="preloader" aria-hidden="true">
-  <svg class="pre-loop" viewBox="0 0 120 64" fill="none"><path d="M60 32c-10-17-38-17-38 0s28 17 38 0c10-17 38-17 38 0s-28 17-38 0" stroke="#c9a96e" stroke-width="2.5" stroke-linecap="round"/></svg>
-  <p class="pre-word">Brief<em>Loop</em></p>
-  <p class="pre-sub">by infloops.studio</p>
-</div>
-
-<div class="scroll-progress" aria-hidden="true"><i id="scrollProgress"></i></div>
-<div class="atmos" aria-hidden="true"><i class="glow g1"></i><i class="glow g2"></i><i class="grain"></i></div>
-<svg width="0" height="0" class="svg-defs" aria-hidden="true"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="66" y2="66"><stop stop-color="#e6d5b3"/><stop offset="1" stop-color="#c9a96e"/></linearGradient></defs></svg>
-<div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
-<div class="cursor-ring" id="cursorRing" aria-hidden="true"><span id="cursorLabel"></span></div>
-
+<a class="skip" href="#workspace">Skip to workspace</a>
 <header class="topbar">
-  <a class="brand" href="#" aria-label="BriefLoop by infloops.studio — home" data-cursor="Home">
-    <span class="logo" aria-hidden="true">
-      <svg viewBox="0 0 48 28" fill="none"><path d="M24 14c-4-7-15-7-15 0s11 7 15 0c4-7 15-7 15 0s-11 7-15 0" stroke="#c9a96e" stroke-width="3" stroke-linecap="round"/></svg>
-    </span>
-    <span class="wordmark">Brief<em>Loop</em><small>by infloops.studio</small></span>
+  <a class="brand" href="#top" aria-label="BriefLoop home">
+    <span class="brand-mark" aria-hidden="true"><span class="brand-dot"></span></span>
+    <span class="brand-name">BriefLoop</span>
+    <span class="brand-tag">brief in · shortlist out</span>
   </a>
-  <nav aria-label="Primary">
-    <a href="#workspace" data-nav="workspace"><span>01</span>Brief</a>
-    <a href="#results" data-nav="results"><span>02</span>Shortlist</a>
-    <a href="#loop" data-nav="loop"><span>03</span>The Loop</a>
-    <a href="#how" data-nav="how"><span>04</span>Scoring</a>
-    <a href="#settings" data-nav="settings"><span>05</span>AI</a>
+  <nav class="topnav" aria-label="Sections">
+    <a href="#workspace">Workspace</a>
+    <a href="#results">Shortlist</a>
+    <a href="#proof">How it works</a>
   </nav>
-  <span class="status-pill"><i class="live-dot" aria-hidden="true"></i>Nexus Auto · max</span>
+  <div class="top-actions">
+    <button class="btn btn-ghost" id="cmdkBtn" type="button"><span aria-hidden="true">⌘</span> Commands <kbd>Ctrl K</kbd></button>
+    <a class="btn btn-primary" href="#workspace"><span aria-hidden="true">→</span> Build my shortlist</a>
+  </div>
 </header>
 
-<main>
-  <section class="hero" id="hero">
-    <canvas class="dust" id="dustCanvas" aria-hidden="true"></canvas>
-    <div class="bg-word" id="bgWord" aria-hidden="true">Loop</div>
+<main id="top">
+  <!-- HERO: product UI first -->
+  <section class="hero" aria-labelledby="heroH">
+    <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
     <div class="hero-copy">
-      <p class="eyebrow reveal-load" data-d=".05s">Fireworks Ultra-fast Buildathon — Startup track</p>
-      <h1 aria-label="Brief in. Shortlist out.">
-        <span class="mask"><span class="line reveal-load" data-d=".14s">Brief in.</span></span>
-        <span class="mask"><span class="line italic reveal-load" data-d=".28s">Shortlist out.</span></span>
-      </h1>
-      <p class="lede reveal-load" data-d=".46s">Brands lose days shortlisting creators in spreadsheets. BriefLoop — a new module for <strong>infloop</strong> — scores every creator against your brief, explains every score, fits the plan to your budget and drafts the outreach. In milliseconds.</p>
-      <div class="hero-actions reveal-load" data-d=".6s">
-        <a class="btn primary magnetic" href="#workspace" data-cursor="Try it">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z" fill="currentColor"/></svg>
-          <span>Try the live demo</span>
-        </a>
-        <a class="btn outline magnetic" href="#how" data-cursor="Scoring">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>
-          <span>How scoring works</span>
-        </a>
+      <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> Sorting Table edition · demo data labelled</p>
+      <h1 id="heroH"><span class="kline"><span>One brief in.</span></span><span class="kline"><span class="grad">Sorted. Priced. Defended.</span></span></h1>
+      <p class="lede">BriefLoop ranks creators with a visible reason for every rank, then fits the set inside your budget — instantly, in ₹, no sales call. Among the 20 competitor platforms we studied, nobody hero-shows explainable ranking plus a budget-fitted set.</p>
+      <form class="promptbar" id="promptForm">
+        <label class="sr" for="promptInput">Describe your campaign in one line</label>
+        <span class="prompt-icon" aria-hidden="true">›</span>
+        <input id="promptInput" type="text" autocomplete="off"
+          placeholder="Skincare launch for women 25–34, ₹3 lakh, Instagram + YouTube">
+        <button class="btn btn-primary" type="submit"><span aria-hidden="true">→</span> Shortlist</button>
+      </form>
+      <div class="preset-row" role="group" aria-label="Sample briefs">
+        <span class="preset-label">Try a sample:</span>
+        <button class="chip chip-btn" type="button" data-preset="skincare">Skincare · ₹3L</button>
+        <button class="chip chip-btn" type="button" data-preset="fitness">Fitness · ₹2.5L</button>
+        <button class="chip chip-btn" type="button" data-preset="food">Food · ₹1.8L</button>
       </div>
-      <ul class="trust reveal-load" data-d=".74s">
-        <li>Explainable scores</li>
-        <li>Works offline</li>
-        <li>Nexus Auto open-weights</li>
+      <ul class="hero-points">
+        <li><strong>5 signals</strong> behind every score</li>
+        <li><strong>Budget-fitted</strong> set, total cost upfront</li>
+        <li><strong>CSV / JSON</strong> export in one tap</li>
       </ul>
     </div>
-
-    <div class="orbit-wrap reveal-load" data-d=".4s" id="orbitWrap" aria-hidden="true">
-      <svg class="orbit" viewBox="0 0 640 640" fill="none">
-        <defs>
-          <linearGradient id="loopGrad" x1="60" y1="320" x2="580" y2="320" gradientUnits="userSpaceOnUse"><animateTransform attributeName="gradientTransform" type="rotate" from="0 320 320" to="360 320 320" dur="36s" repeatCount="indefinite"/>
-            <stop stop-color="#0b3d2e"/><stop offset=".45" stop-color="#c9a96e"/><stop offset=".75" stop-color="#e6d5b3"/><stop offset="1" stop-color="#0b3d2e"/>
-          </linearGradient>
-          <path id="circlePath" d="M320,320 m-272,0 a272,272 0 1,1 544,0 a272,272 0 1,1 -544,0"/>
-          <path id="loopPath" d="M320 320c-52-92-198-92-198 0s146 92 198 0c52-92 198-92 198 0s-146 92-198 0"/>
-        </defs>
-        <circle class="ring-dash r1" cx="320" cy="320" r="272"/>
-        <circle class="ring-dash r2" cx="320" cy="320" r="228"/>
-        <circle class="ring-hair" cx="320" cy="320" r="180"/>
-        <text class="orbit-text"><textPath href="#circlePath">BRIEFLOOP · INFLOOPS.STUDIO · ULTRA-FAST · A NEW MODULE FOR INFLOOP · BRIEFLOOP · INFLOOPS.STUDIO ·</textPath></text>
-        <path class="loop-ghost" d="M320 320c-52-92-198-92-198 0s146 92 198 0c52-92 198-92 198 0s-146 92-198 0"/>
-        <path class="loop-comet" d="M320 320c-52-92-198-92-198 0s146 92 198 0c52-92 198-92 198 0s-146 92-198 0"/>
-        <path class="loop-main" d="M320 320c-52-92-198-92-198 0s146 92 198 0c52-92 198-92 198 0s-146 92-198 0"/>
-        <circle class="orb o1" r="7"><animateMotion dur="14s" repeatCount="indefinite"><mpath href="#loopPath"/></animateMotion></circle>
-        <circle class="orb o2" r="5"><animateMotion dur="14s" begin="-4.6s" repeatCount="indefinite"><mpath href="#loopPath"/></animateMotion></circle>
-        <circle class="orb o3" r="4"><animateMotion dur="14s" begin="-9.3s" repeatCount="indefinite"><mpath href="#loopPath"/></animateMotion></circle>
-      </svg>
-      <span class="orbit-chip c1">skincare</span>
-      <span class="orbit-chip c2">fitness</span>
-      <span class="orbit-chip c3">tech</span>
-      <span class="orbit-chip c4">travel</span>
-      <div class="orbit-core">
-        <span class="mono-label">Matching pipeline</span>
-        <strong id="matchMs" class="match-ms">— ms</strong>
-        <small>real measured scoring time</small>
+    <div class="hero-product" aria-label="Live preview of the shortlist engine">
+      <span class="float-chip fc1" aria-hidden="true">#01 FIT</span><span class="float-chip fc2" aria-hidden="true">₹ LEFT</span><span class="float-chip fc3" aria-hidden="true">WHY?</span>
+      <div class="mini-head">
+        <span class="mini-title">LIVE LEDGER — TOP 3</span>
+        <span class="demo-badge">Demo creators</span>
       </div>
+      <p class="mini-verdict" id="miniVerdict">Ranking demo creators…</p>
+      <ol class="mini-list" id="miniList"></ol>
+      <p class="mini-foot" id="miniFoot"></p>
     </div>
-
-    <aside class="pipeline-card reveal-load" data-d=".68s" aria-label="Live matching pipeline">
-      <ol class="pipeline" id="pipeline">
-        <li class="step"><span class="step-num">01</span><div><b>Parse brief</b><small>Brand, goal, budget, audience</small></div><i class="step-state" aria-hidden="true"></i></li>
-        <li class="step"><span class="step-num">02</span><div><b>Score creators</b><small>Five weighted signals, explained</small></div><i class="step-state" aria-hidden="true"></i></li>
-        <li class="step"><span class="step-num">03</span><div><b>Rank shortlist</b><small>Best fit first</small></div><i class="step-state" aria-hidden="true"></i></li>
-        <li class="step"><span class="step-num">04</span><div><b>Allocate budget</b><small>A plan that fits your ₹ budget</small></div><i class="step-state" aria-hidden="true"></i></li>
-      </ol>
-    </aside>
   </section>
 
-  <div class="ticker" aria-hidden="true">
-    <div class="ticker-track">
-      <span>Instagram</span><i></i><span>YouTube</span><i></i><span>LinkedIn</span><i></i><span>X</span><i></i><span>skincare</span><i></i><span>beauty</span><i></i><span>fitness</span><i></i><span>tech</span><i></i><span>finance</span><i></i><span>travel</span><i></i><span>food</span><i></i><span>fashion</span><i></i>
-      <span>Instagram</span><i></i><span>YouTube</span><i></i><span>LinkedIn</span><i></i><span>X</span><i></i><span>skincare</span><i></i><span>beauty</span><i></i><span>fitness</span><i></i><span>tech</span><i></i><span>finance</span><i></i><span>travel</span><i></i><span>food</span><i></i><span>fashion</span><i></i>
+  <div class="marquee" aria-hidden="true"><div class="marquee-track" id="marqueeTrack">
+    <span>Explainable ranks <i class="mq-sep" aria-hidden="true">✦</i> Budget-fitted sets <i class="mq-sep" aria-hidden="true">✦</i> Why-not-higher, answered <i class="mq-sep" aria-hidden="true">✦</i> Swap in one tap <i class="mq-sep" aria-hidden="true">✦</i> Outreach drafts ready <i class="mq-sep" aria-hidden="true">✦</i> CSV / JSON export <i class="mq-sep" aria-hidden="true">✦</i> Demo data, labelled ✦&nbsp;</span><span>Explainable ranks <i class="mq-sep" aria-hidden="true">✦</i> Budget-fitted sets <i class="mq-sep" aria-hidden="true">✦</i> Why-not-higher, answered <i class="mq-sep" aria-hidden="true">✦</i> Swap in one tap <i class="mq-sep" aria-hidden="true">✦</i> Outreach drafts ready <i class="mq-sep" aria-hidden="true">✦</i> CSV / JSON export <i class="mq-sep" aria-hidden="true">✦</i> Demo data, labelled ✦&nbsp;</span>
+  </div></div>
+
+  <!-- WORKSPACE -->
+  <section class="panel workspace" id="workspace" aria-labelledby="wsH">
+    <div class="panel-head">
+      <h2 id="wsH">01 · Your brief</h2>
+      <p>Edit anything — the shortlist re-ranks with reasons. Artefact chips stay in sync with the form.</p>
     </div>
-  </div>
-
-  <div class="demo-banner reveal" role="note">
-    <span class="demo-index">Note</span>
-    <p><strong>Demo data, honestly labelled.</strong> Every creator, follower count and fee in this build is fictional sample data so judges can test the full flow safely. The matching engine, scoring, budget plan, outreach drafts and exports are real. Connect a real creator dataset to go live.</p>
-  </div>
-
-  <section id="workspace" class="workspace" aria-labelledby="workspaceTitle">
-    <form class="panel reveal" id="briefForm" aria-labelledby="workspaceTitle">
-      <div class="section-head">
-        <p class="index-label">01 — The Brief</p>
-        <h2 id="workspaceTitle">Your campaign, <em>in plain words.</em></h2>
-        <button type="button" class="btn small outline" id="demoBrief" data-cursor="Restore">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 9a8 8 0 1 1-.6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4 4v5h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>Restore demo</span>
-        </button>
-      </div>
-
-      <div class="presets" role="group" aria-label="Sample briefs">
-        <span class="presets-label">Sample briefs</span>
-        <button type="button" class="btn small outline preset-btn is-active" data-preset="skincare"><span>Skincare launch</span></button>
-        <button type="button" class="btn small outline preset-btn" data-preset="fitness"><span>Fitness app</span></button>
-        <button type="button" class="btn small outline preset-btn" data-preset="food"><span>Food brand</span></button>
-      </div>
-
-      <div class="field field-brief">
-        <label for="briefText">Campaign brief <span>structure below is parsed too</span></label>
-        <textarea id="briefText" rows="5" maxlength="4000" placeholder="Describe the campaign: product, audience, content style, do's and don'ts…"></textarea>
-      </div>
-
-      <div class="grid2">
-        <div class="field"><label for="brand">Brand</label><input id="brand" type="text" maxlength="80" autocomplete="organization" placeholder="e.g. GlowKart"></div>
-        <div class="field"><label for="product">Product / offer</label><input id="product" type="text" maxlength="120" placeholder="e.g. Vitamin C serum"></div>
-        <div class="field"><label for="goal">Campaign goal</label><input id="goal" type="text" maxlength="160" placeholder="e.g. First purchases + honest reviews"></div>
-        <div class="field"><label for="budget">Total creator budget (₹)</label><input id="budget" type="number" min="0" step="1000" inputmode="numeric" placeholder="250000"></div>
-        <div class="field">
-          <label for="niche">Primary niche</label>
-          <select id="niche">
-            <option>skincare</option><option>beauty</option><option>fitness</option><option>wellness</option>
-            <option>food</option><option>fashion</option><option>tech</option><option>ai</option><option>saas</option>
-            <option>finance</option><option>travel</option><option>education</option><option>gaming</option>
-            <option>home</option><option>photography</option><option>startups</option><option>auto</option>
-          </select>
-        </div>
-        <div class="field"><label for="timeline">Timeline</label><input id="timeline" type="text" maxlength="120" placeholder="e.g. Launch in 3 weeks"></div>
-        <div class="field"><label for="audience">Target audience</label><input id="audience" type="text" maxlength="200" placeholder="e.g. Women 18-34, urban, beginners"></div>
-        <div class="field"><label for="locationLanguage">Location / language</label><input id="locationLanguage" type="text" maxlength="120" placeholder="e.g. India — Hindi and English"></div>
-      </div>
-
+    <div class="chips" id="chips" aria-label="Brief artefacts"></div>
+    <p class="stale" id="staleBanner" hidden>Brief changed — results below are stale. <button class="linklike" id="staleRegen" type="button">Re-run shortlist</button></p>
+    <form class="brief-form" id="briefForm">
+      <label>Brand / product
+        <input id="fBrand" type="text" value="GlowKart Vitamin C Serum" autocomplete="off">
+      </label>
+      <label>Niche
+        <select id="fNiche">
+          <option value="skincare" selected>Skincare &amp; beauty</option>
+          <option value="fitness">Fitness &amp; wellness</option>
+          <option value="food">Food &amp; recipes</option>
+          <option value="tech">Tech &amp; gadgets</option>
+          <option value="fashion">Fashion</option>
+          <option value="travel">Travel</option>
+        </select>
+      </label>
+      <label>Audience
+        <input id="fAudience" type="text" value="Women 25–34, metro India" autocomplete="off">
+      </label>
+      <label>Budget (₹)
+        <input id="fBudget" type="number" min="0" step="1000" value="300000" inputmode="numeric">
+      </label>
       <fieldset class="platforms">
         <legend>Platforms</legend>
-        <label class="chip-check"><input type="checkbox" name="platform" value="Instagram"><span>Instagram</span></label>
-        <label class="chip-check"><input type="checkbox" name="platform" value="YouTube"><span>YouTube</span></label>
-        <label class="chip-check"><input type="checkbox" name="platform" value="LinkedIn"><span>LinkedIn</span></label>
-        <label class="chip-check"><input type="checkbox" name="platform" value="X"><span>X</span></label>
+        <label class="check"><input type="checkbox" name="platform" value="Instagram" checked> Instagram</label>
+        <label class="check"><input type="checkbox" name="platform" value="YouTube" checked> YouTube</label>
+        <label class="check"><input type="checkbox" name="platform" value="LinkedIn"> LinkedIn</label>
+        <label class="check"><input type="checkbox" name="platform" value="X"> X</label>
       </fieldset>
-
-      <label class="check">
-        <input type="checkbox" id="useAI">
-        <span class="switch" aria-hidden="true"><i></i></span>
-        <span class="check-text">Enrich with Fireworks AI <small>optional — your own key from Settings; the local engine always runs first</small></span>
-      </label>
-
-      <div class="actions">
-        <button type="button" class="btn primary big magnetic" id="generate" data-cursor="Generate">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z" fill="currentColor"/></svg>
-          <span>Generate shortlist</span>
-        </button>
-        <button type="button" class="btn outline" id="saveBrief" data-cursor="Save">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4h11l3 3v13H5V4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 4v5h7V4M8 20v-6h8v6" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-          <span>Save brief</span>
-        </button>
-        <button type="button" class="btn outline" id="loadBrief" data-cursor="Load">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.5h8A1.5 1.5 0 0 1 20.5 10v7A1.5 1.5 0 0 1 19 18.5H5A1.5 1.5 0 0 1 3.5 17V7.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-          <span>Load saved</span>
-        </button>
+      <div class="form-actions">
+        <button class="btn btn-primary btn-big" type="submit"><span aria-hidden="true">→</span> Generate shortlist</button>
+        <button class="btn btn-soft" type="button" id="saveBtn">Save brief</button>
+        <button class="btn btn-soft" type="button" id="loadBtn">Load saved</button>
       </div>
-      <p class="fine">Saved briefs live only in this browser (localStorage). Nothing is uploaded.</p>
     </form>
-
-    <section class="panel reveal" id="results" aria-labelledby="resultsTitle">
-      <div class="section-head">
-        <p class="index-label">02 — The Shortlist</p>
-        <h2 id="resultsTitle">Your shortlist</h2>
-        <div class="export-actions">
-          <button type="button" class="btn small outline" id="exportCsv" disabled data-cursor="Export">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>CSV</span>
-          </button>
-          <button type="button" class="btn small outline" id="exportJson" disabled data-cursor="Export">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>JSON</span>
-          </button>
-        </div>
-      </div>
-      <p class="results-sub" id="resultsSub" aria-live="polite">Generating your demo shortlist…</p>
-
-      <div class="stats" aria-label="Plan summary">
-        <div class="stat"><span>Budget plan</span><strong id="statCreators">—</strong></div>
-        <div class="stat"><span>Planned spend</span><strong id="statSpend">—</strong></div>
-        <div class="stat"><span>Expected reach</span><strong id="statReach">—</strong></div>
-        <div class="stat"><span>Match quality</span><strong id="statScore">—</strong></div>
-      </div>
-      <p class="fine">* Creator metrics are fictional demo data. Reach is an estimate range from demo average views (±30%), not a guarantee.</p>
-
-      <div class="speed-strip" aria-label="Honest speed numbers">
-        <div class="speed-cell"><span class="speed-label">Local matching</span><strong id="speedLocal">— ms</strong><small>measured on this device, real run</small></div>
-        <div class="speed-cell"><span class="speed-label">Creators scored</span><strong id="speedCount">—</strong><small>demo dataset, five signals each</small></div>
-        <div class="speed-cell"><span class="speed-label">Nexus Auto enrichment</span><strong id="speedNexus">not run</strong><small id="speedNexusNote">demo / local mode — no AI latency claimed</small></div>
-      </div>
-
-      <div id="aiNote" class="ai-note" hidden></div>
-
-      <section class="decision-panel" id="decisionPanel" aria-labelledby="decisionTitle">
-        <div class="decision-head">
-          <p class="index-label">Decision-ready summary</p>
-          <h3 id="decisionTitle">Decide in <em>one read.</em></h3>
-          <p class="decision-note">Generated from the ranked shortlist and budget plan below. Creator data is fictional demo data — verify real metrics, rates and rights before contracting anyone.</p>
-        </div>
-        <div class="decision-grid">
-          <div class="decision-col"><h4>Decisions</h4><ul id="decisionList"></ul></div>
-          <div class="decision-col"><h4>Actions</h4><ul id="actionList"></ul></div>
-          <div class="decision-col"><h4>Risks</h4><ul id="riskList"></ul></div>
-        </div>
-      </section>
-      <div id="cards" class="cards"></div>
-    </section>
   </section>
 
-  <section id="loop" class="loop-section reveal" aria-labelledby="loopTitle">
-    <div class="section-head">
-      <p class="index-label">03 — The Loop</p>
-      <h2 id="loopTitle">A living brief, <em>not a one-off list.</em></h2>
+  <!-- RESULTS -->
+  <section class="panel results" id="results" aria-labelledby="resH">
+    <div class="panel-head">
+      <h2 id="resH">02 · The sorting table <span class="demo-badge">18 fictional demo creators</span></h2>
+      <p>Ranked rows on one ruled table — rank, score bar, fee and reasoning in a single line of sight. Fees are demo figures; the maths is real.</p>
     </div>
-    <ol class="loop-steps">
-      <li class="loop-step"><span class="loop-num">01</span><p class="mono-label">Brief</p><h3>Plain words in</h3><p>Brand, product, goal, budget, platforms and audience — written the way you would brief a teammate, structured fields alongside.</p></li>
-      <li class="loop-step"><span class="loop-num">02</span><p class="mono-label">Score</p><h3>Five signals, explained</h3><p>Every creator is scored on niche, audience, engagement, platform and budget fit — with the reasons shown, never a black box.</p></li>
-      <li class="loop-step"><span class="loop-num">03</span><p class="mono-label">Shortlist</p><h3>Ranked + budget-fitted</h3><p>The best fits first, plus a plan that actually fits your ₹ budget and an honest reach estimate range.</p></li>
-      <li class="loop-step"><span class="loop-num">04</span><p class="mono-label">Outreach</p><h3>Drafts ready to send</h3><p>A personalised, editable outreach draft per creator, plus CSV/JSON export for the brand team.</p></li>
-      <li class="loop-step"><span class="loop-num">05</span><p class="mono-label">Updated brief</p><h3>The loop closes</h3><p>Replies and results feed the next version of the brief — v1 becomes v2 with sharper audience, budget and content notes, then the shortlist regenerates in milliseconds. <em>Brief versioning is the roadmap; today you save/load briefs locally and re-run instantly.</em></p></li>
-    </ol>
-  </section>
 
-  <section id="how" class="how reveal" aria-labelledby="howTitle">
-    <div class="how-inner">
-      <p class="index-label dark">04 — The Scoring</p>
-      <h2 id="howTitle">No black box. <em>Five signals, weighted in the open.</em></h2>
-      <div class="how-grid">
-        <article><span class="weight">30</span><h3>Niche fit</h3><p>Exact niche match scores full marks; adjacent niches (skincare ↔ beauty ↔ wellness) score partially.</p></article>
-        <article><span class="weight">20</span><h3>Audience fit</h3><p>Overlap between the creator's audience, language and location and the audience named in your brief.</p></article>
-        <article><span class="weight">20</span><h3>Engagement quality</h3><p>Engagement rate plus average views vs followers — rewards creators whose audience actually watches.</p></article>
-        <article><span class="weight">15</span><h3>Platform fit</h3><p>Share of your requested platforms the creator is genuinely active on.</p></article>
-        <article><span class="weight">15</span><h3>Budget fit</h3><p>Fee against a fair split of your total budget, so the plan favours creators you can book together.</p></article>
-        <article class="accent">
-          <span class="weight serif-i">fast</span>
-          <h3>Ultra-fast by architecture</h3><p>Deterministic local scoring in milliseconds, with Nexus Auto open-weights inference at max effort for strategy enrichment — speed where it matters, AI where it helps.</p>
-        </article>
+    <div class="verdict" id="verdictPanel">
+      <p class="verdict-line" id="verdictLine" aria-live="polite">Generate a shortlist to see the verdict.</p>
+      <div class="budget-bar" id="budgetBar" role="img" aria-label="Budget allocation"></div>
+      <ul class="budget-legend" id="budgetLegend"></ul>
+      <dl class="ledger" id="ledger" aria-label="Budget ledger"></dl>
+      <p class="total-cost" id="totalCost"></p>
+      <div class="verdict-actions">
+        <button class="btn btn-soft" type="button" id="exportCsv">Export CSV</button>
+        <button class="btn btn-soft" type="button" id="exportJson">Export JSON</button>
+        <button class="btn btn-soft" type="button" id="compareBtn" disabled>Compare pinned (<span id="pinCount">0</span>/3)</button>
       </div>
     </div>
+
+    <div class="undo-bar" id="undoBar" hidden>
+      <span id="undoText">Swap applied.</span>
+      <button class="btn btn-primary" type="button" id="undoBtn">Undo swap</button>
+      <button class="btn btn-ghost" type="button" id="undoDismiss">Keep</button>
+    </div>
+
+    <div class="filter-row">
+      <div class="filters" id="filters" role="group" aria-label="Filter creators"></div>
+      <label class="sort-label">Sort
+        <select id="sortSel">
+          <option value="rank" selected>Rank</option>
+          <option value="fee">Fee: low → high</option>
+          <option value="engagement">Engagement</option>
+          <option value="reach">Reach</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="table-head" aria-hidden="true"><span>Rank</span><span>Creator · reasoning · fee — fictional demo creators</span><span>Score</span></div>
+    <div class="cards" id="cards"></div>
+    <p class="empty" id="emptyState" hidden>No creators match this filter. <button class="linklike" type="button" id="clearFilter">Show all</button></p>
   </section>
 
-  <section id="settings" class="panel settings reveal" aria-labelledby="settingsTitle">
-    <div class="section-head">
-      <p class="index-label">05 — Optional AI</p>
-      <h2 id="settingsTitle">Fireworks enrichment, <em>quietly.</em></h2>
-      <span class="status-pill"><i class="live-dot" aria-hidden="true"></i>Nexus Auto · max</span>
+  <!-- COMPARE -->
+  <section class="panel compare" id="comparePanel" hidden aria-labelledby="cmpH">
+    <div class="panel-head">
+      <h2 id="cmpH">03 · Compare pinned creators</h2>
+      <p>Side-by-side on the same five signals. Demo data.</p>
     </div>
-    <button type="button" class="btn small ghost settings-toggle" id="settingsToggle" aria-expanded="true" aria-controls="settingsBody" data-cursor="Toggle"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 9l7 7 7-7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Hide settings</span></button>
-    <div class="settings-body open" id="settingsBody"><div class="settings-body-inner">
-    <p class="settings-copy">Add your own Fireworks API key to enrich each shortlist with positioning angles, content hooks and compliance watch-outs. The key is stored <strong>only in this browser's localStorage</strong>, sent only to <code>api.fireworks.ai</code>, never logged, exported or shared. No key? BriefLoop still works fully on the local engine.</p>
-    <div class="grid2">
-      <div class="field"><label for="fwKey">Fireworks API key <span>yours only — blank means local-only</span></label>
-      <input id="fwKey" type="password" autocomplete="off" placeholder="fw_…" spellcheck="false"></div>
-      <div class="field"><label for="fwModel">Nexus Auto / open-weights model <span>configurable</span></label>
-      <input id="fwModel" type="text" autocomplete="off" spellcheck="false" placeholder="auto"></div>
-    </div>
-    <div class="actions">
-      <button type="button" class="btn small outline" id="saveSettings" data-cursor="Save">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="15.2" r="1.6" fill="currentColor"/></svg>
-        <span>Save settings locally</span>
-      </button>
-    </div>
-    <p class="fine">Default: Nexus Auto (model ID: auto) at max reasoning effort — open-models-only when no provider keys are added to your Fireworks account. Registered track: Startup, Nexus Auto open-weights-only.</p>
-    </div></div>
+    <div class="compare-scroll"><table class="compare-table" id="compareTable"></table></div>
+    <button class="btn btn-soft" type="button" id="compareClose">Close compare</button>
   </section>
+
+  <!-- PROOF BENTO -->
+  <section class="proof" id="proof" aria-labelledby="proofH">
+    <h2 id="proofH"><span class="sec-num">04 ·</span> How the ranking works</h2>
+    <div class="bento">
+      <article class="tile tile-wide">
+        <h3>Five signals, weights in the open</h3>
+        <ul class="weights">
+          <li><span>Niche fit</span><span class="wbar"><span class="wfill w30"></span></span><strong>30</strong></li>
+          <li><span>Audience match</span><span class="wbar"><span class="wfill w20"></span></span><strong>20</strong></li>
+          <li><span>Engagement quality</span><span class="wbar"><span class="wfill w20"></span></span><strong>20</strong></li>
+          <li><span>Budget efficiency</span><span class="wbar"><span class="wfill w15"></span></span><strong>15</strong></li>
+          <li><span>Platform fit</span><span class="wbar"><span class="wfill w15"></span></span><strong>15</strong></li>
+        </ul>
+        <p>Scores are computed in your browser from the brief you type. Change the budget and watch ranks move — with reasons.</p>
+      </article>
+      <article class="tile"><p class="tile-num" id="tileMs">—</p><h3>Measured match time</h3><p>Real timing from this device, not a marketing number.</p></article>
+      <article class="tile"><p class="tile-num">18</p><h3>Fictional demo creators</h3><p>Labelled everywhere, including exports. No real people, no scraped data.</p></article>
+      <article class="tile"><p class="tile-num">₹0</p><h3>Hidden platform fee in demo</h3><p>Total-cost line states its assumption. Competitors meter credits and % fees; clarity is the point.</p></article>
+      <article class="tile tile-wide">
+        <h3>The loop</h3>
+        <ol class="loop">
+          <li><strong>Brief</strong> — one line or the form</li>
+          <li><strong>Shortlist</strong> — ranked, explained, budget-fitted</li>
+          <li><strong>Decide</strong> — drawer, swap, compare</li>
+          <li><strong>Outreach</strong> — editable drafts, copy, export</li>
+          <li><strong>Re-brief</strong> — tweak and re-run instantly</li>
+        </ol>
+      </article>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p><strong>BriefLoop</strong> — an infloop module. BuildBold.Labs is the vision brand; legal name Anurag Tyagi.</p>
+    <p><label class="check"><input type="checkbox" id="motionToggle" checked> Motion on</label> · <label class="check"><input type="checkbox" id="shortcutsToggle" checked> Keyboard shortcuts (j/k, p)</label></p>
+    <p>Sorting Table preview variant · demo creators are fictional · no users or revenue claimed · live v5 untouched pending feel-check.</p>
+  </footer>
 </main>
 
-<footer>
-  
-  <p class="foot-mark">Brief<em>Loop</em></p>
-  <p>BriefLoop by infloops.studio. A new module for infloop, built for Fireworks Ultra-fast Buildathon. Prior infloop work disclosed in README; BriefLoop engine is new.</p>
-  
-  <p class="fine">Demo creators are fictional. Scores are decision support, not a guarantee of campaign results. Always verify a real creator's metrics, rates and rights before contracting.</p>
-</footer>
+<!-- Creator drawer -->
+<dialog class="drawer" id="drawer" aria-labelledby="drawerName">
+  <div class="drawer-inner" id="drawerInner"></div>
+</dialog>
 
-<button type="button" class="to-top" id="toTop" aria-label="Back to top" data-cursor="Top">
-  <svg class="to-top-ring" viewBox="0 0 52 52" aria-hidden="true"><circle class="tt-track" cx="26" cy="26" r="23"/><circle class="tt-arc" id="toTopArc" cx="26" cy="26" r="23"/></svg>
-  <svg class="to-top-loop" viewBox="0 0 48 28" fill="none" aria-hidden="true"><path d="M24 14c-4-7-15-7-15 0s11 7 15 0c4-7 15-7 15 0s-11 7-15 0" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>
-</button>
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=4"></script>
+<!-- Command palette -->
+<dialog class="palette" id="palette" aria-label="Command palette">
+  <div class="palette-inner">
+    <label class="sr" for="paletteInput">Type a command</label>
+    <input id="paletteInput" type="text" placeholder="Generate, export CSV, preset fitness…" autocomplete="off">
+    <ul class="palette-list" id="paletteList"></ul>
+    <p class="palette-hint">Esc to close · Enter to run</p>
+  </div>
+</dialog>
+
+<div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+<div class="cursor-ring" id="cursorRing" aria-hidden="true"><span id="cursorVerb"></span></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<nav class="mobile-bar" aria-label="Quick actions">
+  <a href="#workspace">Brief</a>
+  <a href="#results">Shortlist</a>
+  <button type="button" id="mobileExport">CSV</button>
+</nav>
+
+<script src="app.js"></script>
 </body>
 </html>
