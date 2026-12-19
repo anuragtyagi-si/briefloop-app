@@ -407,3 +407,22 @@ body.motion-off .reveal{opacity:1;transform:none}
 @media (max-width:640px){.fc2{left:6px}.fc3{right:6px}.fc1{right:12px}}
 @media (prefers-reduced-motion:reduce){.float-chip,.grad,.card.in-plan .score-fill::after{animation:none!important}}
 body.motion-off .float-chip,body.motion-off .grad{animation:none!important}
+
+/* Blank-gap fix 19 Dec 22:43 — compact mobile header, tighter section rhythm.
+   Root cause was reveal threshold (app.js); this keeps sticky header from
+   eating ~186px / 3 rows on phones and caps inter-section gaps. */
+@media (max-width:640px){
+  html{scroll-padding-top:64px}
+  .topbar{flex-wrap:nowrap;gap:8px;padding:8px 12px}
+  .brand{gap:7px;min-width:0}
+  .brand-mark{width:30px;height:30px}
+  .brand-name{font-size:1.05rem}
+  .top-actions{margin-left:auto;flex-wrap:nowrap;gap:6px}
+  .top-actions .btn{min-height:44px;padding:8px 10px;font-size:.88rem;white-space:nowrap}
+  .top-actions kbd,.cmd-label{display:none}
+  main{padding:12px 12px 96px}
+  .hero{padding:18px 0 20px;gap:22px}
+  .panel{margin-top:16px;padding:18px 14px}
+  .proof{margin-top:24px}
+  .footer{margin-top:32px}
+}

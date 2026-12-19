@@ -741,10 +741,26 @@ const Motion = (() => {
     if (!ok() || !("IntersectionObserver" in window)) return;
     els.forEach((el,i)=>{ el.style.setProperty("--i", String(i % 8));
       if (el.getBoundingClientRect().top > window.innerHeight * .92) el.classList.add("reveal"); });
-    const io = new IntersectionObserver(entries=>{
-      entries.forEach(en=>{ if (en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); } });
-    }, { threshold:.2, rootMargin:"0px 0px -10% 0px" });
-    els.forEach(el=>io.observe(el));
+    const show = el=>el.classList.add("in");
+    let io = null;
+    try {
+      // threshold 0: tall panels (results = 6520px mobile) can never reach
+      // a 20% intersection ratio, so any positive threshold leaves them
+      // opacity:0 forever — the blank-gap bug seen on iOS 19 Dec.
+      io = new IntersectionObserver(entries=>{
+        entries.forEach(en=>{ if (en.isIntersecting){ show(en.target); io.unobserve(en.target); } });
+      }, { threshold:0, rootMargin:"0px 0px -4% 0px" });
+      els.forEach(el=>io.observe(el));
+    } catch(e){ els.forEach(show); return; }
+    // Fail-safes: content must never stay blank if IO/animation misfires.
+    const sweep = ()=>els.forEach(el=>{
+      if (el.classList.contains("reveal") && !el.classList.contains("in") &&
+          el.getBoundingClientRect().top < window.innerHeight) show(el); });
+    let ticking = false;
+    window.addEventListener("scroll", ()=>{ if (!ticking){ ticking = true;
+      requestAnimationFrame(()=>{ sweep(); ticking = false; }); } }, { passive:true });
+    setTimeout(sweep, 1200);
+    setTimeout(()=>els.forEach(show), 4000);
     // pause marquee + hero float off-screen
     const track = $("marqueeTrack");
     if (track){
