@@ -690,3 +690,5 @@ section[id],form[id]{scroll-margin-top:96px}
 .preset-btn.is-active{background:#e6d5b3!important;border-color:#e6d5b3!important;color:#070908!important}
 .preset-btn.is-active span{color:#070908!important}
 .preset-btn.is-active::before{display:none!important}
+
+.svg-defs{position:absolute}

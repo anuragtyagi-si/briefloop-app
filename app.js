@@ -220,7 +220,7 @@ if(typeof document!=="undefined"){
     if(reducedMotion() || !(target>0)){ el.textContent=format(target); return; }
     const t0=performance.now(), D=dur||850;
     (function frame(now){
-      const k=Math.min(1,(now-t0)/D), e=1-Math.pow(1-k,3);
+      const k=Math.max(0,Math.min(1,(now-t0)/D)), e=1-Math.pow(1-k,3);
       el.textContent=format(target*e);
       if(k<1) requestAnimationFrame(frame);
     })(t0);
@@ -293,13 +293,13 @@ if(typeof document!=="undefined"){
     const emptyNote = plan.selected.length ? "" : '<div class="empty-plan"><em>No creator fits this budget yet.</em><p>Raise the total budget or widen the niche — the ranked list below still shows the closest fits.</p></div>';
     $("cards").innerHTML = emptyNote + top.map((r,i)=>{
       const c=r.creator; const initials=c.name.replace(" (Demo)","").split(" ").map(w=>w[0]).slice(0,2).join("");
-      return `<article class="creator spot ${i===0?"featured":""} ${r.selected?"selected":""}" style="--i:${i}">${i===0?'<span class="corner" aria-hidden="true"></span>':""}
+      return `<article class="creator spot ${i===0?"featured":""} ${r.selected?"selected":""}" data-i="${i}">${i===0?'<span class="corner" aria-hidden="true"></span>':""}
         <div class="rank-numeral" aria-hidden="true">${String(i+1).padStart(2,"0")}</div>
         <div class="creator-head">
           <div class="avatar" aria-hidden="true">${esc(initials)}</div>
           <div class="creator-id"><h3><span class="rank">#${i+1}</span>${esc(c.name)}</h3><p>${esc(c.handle)} · ${esc(c.platforms.join(" · "))}</p></div>
           <div class="score-ring" role="img" aria-label="Match score ${r.total} of 100">
-            <svg viewBox="0 0 66 66" aria-hidden="true"><circle class="track" cx="33" cy="33" r="26"/><circle class="arc" data-score="${r.total}" cx="33" cy="33" r="26"/><circle class="arc-dot" cx="59" cy="33" r="2.6" style="--rot:${(r.total*3.6).toFixed(1)}deg"/></svg>
+            <svg viewBox="0 0 66 66" aria-hidden="true"><circle class="track" cx="33" cy="33" r="26"/><circle class="arc" data-score="${r.total}" cx="33" cy="33" r="26"/><circle class="arc-dot" cx="59" cy="33" r="2.6" data-rot="${(r.total*3.6).toFixed(1)}deg"/></svg>
             <div class="score-num"><strong data-count="${r.total}">0</strong><span>match</span></div>
           </div>
         </div>
@@ -327,6 +327,8 @@ if(typeof document!=="undefined"){
       </article>`;
     }).join("");
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      $("cards").querySelectorAll(".creator").forEach(c=>c.style.setProperty("--i",c.dataset.i));
+      $("cards").querySelectorAll(".arc-dot").forEach(d=>d.style.setProperty("--rot",d.dataset.rot));
       $("cards").querySelectorAll(".arc").forEach(a=>{ a.style.strokeDashoffset=String(163.4*(1-Number(a.dataset.score)/100)); });
       $("cards").querySelectorAll(".bar i").forEach(b=>{ b.style.width=b.dataset.w+"%"; });
       $("cards").querySelectorAll("[data-count]").forEach(el=>countUp(el,Number(el.dataset.count),v=>String(Math.round(v)),1000));
@@ -624,6 +626,7 @@ if(typeof document!=="undefined"){
   }
 
 document.addEventListener("DOMContentLoaded",()=>{
+    document.querySelectorAll("[data-d]").forEach(el=>el.style.setProperty("--d",el.dataset.d));
     initFX(); initV4();
     writeBrief(DEFAULT_BRIEF);
     // Restore saved brief if present

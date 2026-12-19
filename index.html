@@ -27,7 +27,7 @@
 
 <div class="scroll-progress" aria-hidden="true"><i id="scrollProgress"></i></div>
 <div class="atmos" aria-hidden="true"><i class="glow g1"></i><i class="glow g2"></i><i class="grain"></i></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="66" y2="66"><stop stop-color="#e6d5b3"/><stop offset="1" stop-color="#c9a96e"/></linearGradient></defs></svg>
+<svg width="0" height="0" class="svg-defs" aria-hidden="true"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="66" y2="66"><stop stop-color="#e6d5b3"/><stop offset="1" stop-color="#c9a96e"/></linearGradient></defs></svg>
 <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
 <div class="cursor-ring" id="cursorRing" aria-hidden="true"><span id="cursorLabel"></span></div>
 
@@ -53,13 +53,13 @@
     <canvas class="dust" id="dustCanvas" aria-hidden="true"></canvas>
     <div class="bg-word" id="bgWord" aria-hidden="true">Loop</div>
     <div class="hero-copy">
-      <p class="eyebrow reveal-load" style="--d:.05s">Fireworks Ultra-fast Buildathon — Startup track</p>
+      <p class="eyebrow reveal-load" data-d=".05s">Fireworks Ultra-fast Buildathon — Startup track</p>
       <h1 aria-label="Brief in. Shortlist out.">
-        <span class="mask"><span class="line reveal-load" style="--d:.14s">Brief in.</span></span>
-        <span class="mask"><span class="line italic reveal-load" style="--d:.28s">Shortlist out.</span></span>
+        <span class="mask"><span class="line reveal-load" data-d=".14s">Brief in.</span></span>
+        <span class="mask"><span class="line italic reveal-load" data-d=".28s">Shortlist out.</span></span>
       </h1>
-      <p class="lede reveal-load" style="--d:.46s">Brands lose days shortlisting creators in spreadsheets. BriefLoop — a new module for <strong>infloop</strong> — scores every creator against your brief, explains every score, fits the plan to your budget and drafts the outreach. In milliseconds.</p>
-      <div class="hero-actions reveal-load" style="--d:.6s">
+      <p class="lede reveal-load" data-d=".46s">Brands lose days shortlisting creators in spreadsheets. BriefLoop — a new module for <strong>infloop</strong> — scores every creator against your brief, explains every score, fits the plan to your budget and drafts the outreach. In milliseconds.</p>
+      <div class="hero-actions reveal-load" data-d=".6s">
         <a class="btn primary magnetic" href="#workspace" data-cursor="Try it">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z" fill="currentColor"/></svg>
           <span>Try the live demo</span>
@@ -69,14 +69,14 @@
           <span>How scoring works</span>
         </a>
       </div>
-      <ul class="trust reveal-load" style="--d:.74s">
+      <ul class="trust reveal-load" data-d=".74s">
         <li>Explainable scores</li>
         <li>Works offline</li>
         <li>Nexus Auto open-weights</li>
       </ul>
     </div>
 
-    <div class="orbit-wrap reveal-load" style="--d:.4s" id="orbitWrap" aria-hidden="true">
+    <div class="orbit-wrap reveal-load" data-d=".4s" id="orbitWrap" aria-hidden="true">
       <svg class="orbit" viewBox="0 0 640 640" fill="none">
         <defs>
           <linearGradient id="loopGrad" x1="60" y1="320" x2="580" y2="320" gradientUnits="userSpaceOnUse"><animateTransform attributeName="gradientTransform" type="rotate" from="0 320 320" to="360 320 320" dur="36s" repeatCount="indefinite"/>
@@ -107,7 +107,7 @@
       </div>
     </div>
 
-    <aside class="pipeline-card reveal-load" style="--d:.68s" aria-label="Live matching pipeline">
+    <aside class="pipeline-card reveal-load" data-d=".68s" aria-label="Live matching pipeline">
       <ol class="pipeline" id="pipeline">
         <li class="step"><span class="step-num">01</span><div><b>Parse brief</b><small>Brand, goal, budget, audience</small></div><i class="step-state" aria-hidden="true"></i></li>
         <li class="step"><span class="step-num">02</span><div><b>Score creators</b><small>Five weighted signals, explained</small></div><i class="step-state" aria-hidden="true"></i></li>

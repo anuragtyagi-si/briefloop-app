@@ -72,9 +72,9 @@ Or simply open `index.html` in a browser (localStorage and clipboard work best o
 ## Submission checklist
 
 - [ ] Anurag feel-check on design/copy (preview ≠ finished)
-- [ ] Deploy to GitHub Pages and verify live URL (cache-busted, mobile + desktop)
+- [x] Deploy to GitHub Pages and verify live URL (live 18 Dec 2026, desktop + mobile verified; re-verify 19 Dec build day)
 - [ ] Record 60–90s demo using the script in `SUBMISSION.md`
-- [ ] Test Fireworks enrichment once with a real key (then clear it from the demo browser)
+- [x] Test Fireworks enrichment once with a real key (real Nexus Auto `auto` max-effort session 17 Dec 2026, served by glm-5p3; clear key from demo browser before recording)
 - [ ] Confirm HackerSquad submission fields, team details and prior-work disclosure wording
 - [ ] Submit before **21 Dec 2026, 10:29 AM IST** and screenshot the confirmation
-- [ ] Cancel Nexus Pro before the 25 Dec $8 charge (reminder set 23 Dec) unless Anurag decides otherwise
+- [ ] Cancel Nexus Pro before the 25 Dec $8 charge (cancel reminder 24 Dec 2026 21:00 IST, 3h before charge date; 23 Dec is quota-check only) unless Anurag decides otherwise
