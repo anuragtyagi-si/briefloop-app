@@ -676,17 +676,8 @@ const Motion = (() => {
   }
   function countUp(el, target){
     if (!el) return;
-    if (!ok()){ el.textContent = inr(target); lastSpent = target; return; }
-    const from = lastSpent, t0 = performance.now(), dur = 900;
-    const bez = p => { let lo=0, hi=1, u=p;
-      for (let n=0;n<6;n++){ const x=3*(1-u)*(1-u)*u*.16+3*(1-u)*u*u*.3+u*u*u;
-        if (x<p) lo=u; else hi=u; u=(lo+hi)/2; }
-      return 3*(1-u)*(1-u)*u*1+u*u*u; };
-    (function frame(t){
-      const p = Math.min(1, (t-t0)/dur), eased = bez(p);
-      el.textContent = inr(from + (target-from)*eased);
-      if (p < 1) requestAnimationFrame(frame); else { lastSpent = target; el.animate([{color:"#FFB020"},{color:"#FFFFFF"}],{duration:520,easing:"ease-out"}); }
-    })(t0);
+    el.textContent = inr(target); lastSpent = target;
+    if (ok()) el.animate([{color:"#FFB020"},{color:"#FFFFFF"}],{duration:520,easing:"ease-out"});
   }
   function budgetBar(){
     if (!ok()) return;
