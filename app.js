@@ -491,8 +491,12 @@ function renderAll(){ renderChips(); renderVerdict(); renderFilters(); renderCar
 /* events */
 $("briefForm").addEventListener("submit", e=>{ e.preventDefault(); generate(true);
   $("results").scrollIntoView({ behavior:"smooth" }); });
-["fBrand","fNiche","fAudience","fBudget"].forEach(id =>
+["fBrand","fAudience","fBudget"].forEach(id =>
   $(id).addEventListener("input", ()=>{ state.brief = readForm(); renderChips(); markStale(); }));
+$("fNiche").addEventListener("input", ()=>{
+  const demoBrands = Object.values(PRESETS).map(p=>p.brand);
+  if (demoBrands.includes($("fBrand").value.trim())) $("fBrand").value = "";
+  state.brief = readForm(); renderChips(); markStale(); });
 document.querySelectorAll('input[name="platform"]').forEach(i =>
   i.addEventListener("change", ()=>{ state.brief = readForm(); renderChips(); markStale(); }));
 $("staleRegen").addEventListener("click", ()=>generate(true));
